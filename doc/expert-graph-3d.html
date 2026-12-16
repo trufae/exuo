@@ -128,6 +128,7 @@ details p{margin-bottom:0}
     <div class="segment"><button id="all">All pairs</button><button id="strong">Strong</button></div>
     <label title="Minimum phi correlation. Slide left to include every observed pair.">Min φ <input id="phi" type="range" min="-1" max="100" step="1" value="-1"><output id="phiValue">Off</output></label>
     <label>Min shared <input type="number" id="shared" min="1" value="1"></label>
+    <label>Link opacity <input id="opacity" type="range" min="0" max="100" value="55"></label>
    </div>
    <div id="status" role="status">Counting relationships…</div>
   </div>
@@ -158,7 +159,7 @@ details p{margin-bottom:0}
    <p>Each point is a routed expert. Color shows its highest selection rate across samples. Larger points were selected more often. Unobserved experts are gray.</p>
    <p>Affinity groups experts by their strongest sample. Distance from the center increases with preference for that sample. Depth follows layer number. Layers lays out the same groups along the model’s layer axis.</p>
    <p>A pair shares a token position if both experts were selected there. Phi measures correlation from −1 to 1. Undefined values appear as a dash and only qualify with the phi filter off. Strong requires φ ≥ 0.50 and three shared positions.</p>
-   <p>Dense views group links by layer and strongest sample. Each matching pair contributes once. Isolate shows the selected expert’s individual links. Choose a sample to recompute counts and correlations on just those positions. The layout and rate bars stay fixed.</p>
+   <p>Dense views group links by layer and strongest sample. Nearby layers share bundles during motion. Each matching pair contributes once. Isolate shows the selected expert’s individual links. Choose a sample to recompute counts and correlations on just those positions. The layout and rate bars stay fixed.</p>
    <p>Co-selection cannot establish causation, direct wiring, redundancy or training data shares.</p>
   </details>
  </aside>
@@ -342,7 +343,7 @@ function filter(delay=0){
   inspect();
   pending=setTimeout(()=>{
     const input={rows,n:N,...config,groups:bundles};
-    function done(output){result=output;report();redraw()}
+    function done(output){result=output;result.motion=motionLinks(result);report();redraw()}
     try{
       const current=work=new Worker(workerUrl);
       current.onmessage=event=>{
@@ -440,13 +441,31 @@ const canvas=$('canvas'), ctx=canvas.getContext('2d');
 const TAU=Math.PI*2;
 const points=Array.from({length:N},()=>({}));
 const groups=Array.from({length:groupCount},()=>({}));
+const bandSize=4;
+const bands=Array.from({length:Math.ceil(L/bandSize)*samples.length},()=>({}));
+const band=g=>Math.floor(g/(samples.length*bandSize))*samples.length+g%samples.length;
+// While moving, combine adjacent layers into wider bands. Each weight is
+// the number of matching pairs, including for within-band connections.
+function motionLinks({edges,bundled}){
+  if(edges.length<3*6000)return null;
+  const weights=new Map();
+  for(let i=0;i<edges.length;i+=3){
+    const a=band(bundled?edges[i]:bundles[edges[i]]);
+    const b=band(bundled?edges[i+1]:bundles[edges[i+1]]);
+    const key=Math.min(a,b)*bands.length+Math.max(a,b);
+    weights.set(key,(weights.get(key)||0)+(bundled?edges[i+2]:1));
+  }
+  const links=[];
+  for(const [key,w] of weights)links.push(Math.floor(key/bands.length),key%bands.length,w);
+  return links;
+}
 const anchors=[];
 let width=0, height=0, yaw, pitch, zoom, panX, panY, spin=false, lastFrame=0;
 let highlight=-1, frame=0, scale, sy, cy, sp, cp;
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
 function geometry(){
   const m=samples.length;
-  for(const g of groups)Object.assign(g,{x:0,y:0,z:0,count:0});
+  for(const g of [...groups,...bands])Object.assign(g,{x:0,y:0,z:0,count:0});
   anchors.length=0;
   let seed=137;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -467,11 +486,12 @@ function geometry(){
       p.z=.66*r*Math.cos(t);
     }
     if(d>=0){
-      const g=groups[bundles[id]];
-      g.x+=p.x;g.y+=p.y;g.z+=p.z;g.count++;
+      for(const g of [groups[bundles[id]],bands[band(bundles[id])]]){
+        g.x+=p.x;g.y+=p.y;g.z+=p.z;g.count++;
+      }
     }
   }
-  for(const g of groups)if(g.count){g.x/=g.count;g.y/=g.count;g.z/=g.count}
+  for(const g of [...groups,...bands])if(g.count){g.x/=g.count;g.y/=g.count;g.z/=g.count}
   if(layout==='affinity'){
     samples.forEach((s,i)=>anchors.push({x:1.32*Math.cos(angle(i)),y:1.07*Math.sin(angle(i)),z:0,text:s.name,color:palette(i)}));
   }else{
@@ -509,6 +529,13 @@ function zoomAt(factor,x=width/2,y=height/2){
   panX=(panX+width/2-x)*next/zoom+x-width/2;
   panY=(panY+height/2-y)*next/zoom+y-height/2;
   zoom=next;
+  moving();
+}
+let inMotion=false, settle;
+function moving(){
+  inMotion=true;
+  clearTimeout(settle);
+  settle=setTimeout(()=>{inMotion=false;redraw()},150);
   redraw();
 }
 function redraw(){if(!frame)frame=requestAnimationFrame(draw)}
@@ -553,9 +580,13 @@ function sprite(color){
   sprites.set(color,c);
   return c;
 }
-function links(){
+function links(fast){
   if(!result||isolated)return;
-  const {edges,bundled}=result, nodes=bundled?groups:points;
+  const opacity=Number($('opacity').value)/100;
+  if(!opacity)return;
+  const coarse=fast&&result.motion;
+  const edges=coarse||result.edges, bundled=!!coarse||result.bundled;
+  const nodes=coarse?bands:bundled?groups:points;
   const alpha=clamp(2500/(edges.length/3||1),.065,.6);
   ctx.lineWidth=bundled?1:.8;
   for(let i=0;i<edges.length;i+=3){
@@ -565,9 +596,10 @@ function links(){
     const within=c===d;
     ctx.strokeStyle=pruning?'#7fa6c3':within?palette(c):'#84b8e3';
     if(bundled){
-      ctx.globalAlpha=(within?.06:.036)*clamp(Math.sqrt(w/800),.15,1.8);
+      const max=coarse ? .24 : within ? .072 : .036;
+      ctx.globalAlpha=opacity*max*clamp(Math.sqrt(w*edges.length/(3*result.pairs)),.18,2);
     }else{
-      ctx.globalAlpha=alpha*(within?1:.54)*clamp(.24+Math.sqrt(w/size)*1.8,.30,1);
+      ctx.globalAlpha=opacity*alpha*(within?1.6:.9)*clamp(.24+Math.sqrt(w/size)*1.8,.30,1);
     }
     ctx.beginPath();
     if(u===v)ctx.arc(a.u,a.v,3,0,TAU);
@@ -604,12 +636,13 @@ function draw(time){
     if(p.u>=-12&&p.u<=width+12&&p.v>=-12&&p.v<=height+12)
       bins[clamp(Math.floor(p.depth*11+16),0,31)].push(id);
   });
-  for(const g of groups)project(g);
+  const fast=spin||inMotion;
+  for(const g of fast&&result?.motion?bands:groups)project(g);
   guides();
-  links();
+  links(fast);
   const here=points[selected];
   if(isolated){
-    ctx.globalAlpha=clamp(22/peers.length,.025,.5);ctx.lineWidth=1;
+    ctx.globalAlpha=Number($('opacity').value)/100*clamp(40/peers.length,.05,.9);ctx.lineWidth=1;
     ctx.strokeStyle='#91b6db';
     ctx.beginPath();
     for(const p of peers)line(here,points[p.id]);
@@ -622,14 +655,18 @@ function draw(time){
     ctx.globalAlpha=.8;
     ctx.beginPath();line(here,points[peer.id]);ctx.stroke();
   }
-  ctx.globalCompositeOperation='screen';
   const mag=clamp(Math.sqrt(scale/310),.48,2.4);
   for(const bin of bins)for(const id of bin){
     const p=points[id],rate=Math.sqrt(hits[id]/size);
     const radius=mag*p.distance*(visits[id]?3.0+7*rate:2.4);
     p.r=radius*.33;
     ctx.globalAlpha=hits[id]?clamp((.48+.6*rate)*p.distance,.25,1):visits[id]?.08:.44;
-    ctx.drawImage(sprite(pointColor(id)),p.u-radius,p.v-radius,radius*2,radius*2);
+    if(fast&&radius<7){
+      ctx.fillStyle=pointColor(id);
+      ctx.fillRect(p.u-p.r,p.v-p.r,p.r*2,p.r*2);
+    }else{
+      ctx.drawImage(sprite(pointColor(id)),p.u-radius,p.v-radius,radius*2,radius*2);
+    }
   }
   ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
   if(!pruning && !isolated && width>=580)for(const p of anchors){
@@ -715,7 +752,7 @@ canvas.onpointermove=e=>{
   }else{
     yaw+=dx*.007;pitch=clamp(pitch-dy*.007,-1.55,1.55);
   }
-  redraw();
+  moving();
 };
 canvas.onpointerup=e=>{
   if(!pointers.delete(e.pointerId))return;
@@ -743,7 +780,7 @@ canvas.onkeydown=e=>{
     case 'Home':resetCamera();break;
     default:return;
   }
-  e.preventDefault();redraw();
+  e.preventDefault();moving();
 };
 function setSpin(on){
   spin=on;lastFrame=0;
@@ -772,6 +809,7 @@ function setLayout(name){
 $('all').onclick=()=>{$('phi').value=-1;$('shared').value=1;filter()};
 $('strong').onclick=()=>{$('phi').value=50;$('shared').value=3;filter()};
 $('phi').oninput=()=>filter(140);
+$('opacity').oninput=redraw;
 $('shared').onchange=()=>{
   $('shared').value=Math.max(1,Math.floor(Number($('shared').value)));
   filter();
