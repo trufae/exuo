@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="412" viewBox="0 0 1000 412" font-family="Arial, Helvetica, sans-serif">
+<title>Memory allocated by llama.cpp</title>
+<rect x="0.00" y="0" width="1000.00" height="412" rx="18" fill="#f3f6f9"/>
+<text x="30.00" y="45" font-size="28" fill="#152846" font-weight="700" text-anchor="start">Memory allocated by llama.cpp</text>
+<text x="970.00" y="43" font-size="18" fill="#49617d" font-weight="400" text-anchor="end">Gemma 4 E2B  ·  Q4_K_M  ·  NVIDIA Thor</text>
+<text x="30.00" y="91" font-size="17" fill="#49617d" font-weight="700" text-anchor="start">Slots × context</text>
+<text x="206.00" y="91" font-size="17" fill="#49617d" font-weight="700" text-anchor="start">KV type</text>
+<text x="838.00" y="91" font-size="17" fill="#49617d" font-weight="700" text-anchor="end">MiB</text>
+<text x="970.00" y="91" font-size="17" fill="#49617d" font-weight="700" text-anchor="end">Change</text>
+<rect x="310.00" y="78" width="14.00" height="14" rx="3" fill="#3270b5"/>
+<text x="331.00" y="91" font-size="17" fill="#49617d" font-weight="400" text-anchor="start">Model</text>
+<rect x="420.00" y="78" width="14.00" height="14" rx="3" fill="#7751bb"/>
+<text x="441.00" y="91" font-size="17" fill="#49617d" font-weight="400" text-anchor="start">KV cache</text>
+<rect x="546.00" y="78" width="14.00" height="14" rx="3" fill="#007d79"/>
+<text x="567.00" y="91" font-size="17" fill="#49617d" font-weight="400" text-anchor="start">Compute + output</text>
+<text x="30.00" y="132" font-size="19" fill="#152846" font-weight="700" text-anchor="start">4 × 32K  original</text>
+<text x="206.00" y="132" font-size="18" fill="#49617d" font-weight="400" text-anchor="start">F16</text>
+<text x="838.00" y="132" font-size="20" fill="#152846" font-weight="700" text-anchor="end">4,187</text>
+<text x="970.00" y="132" font-size="19" fill="#49617d" font-weight="400" text-anchor="end">baseline</text>
+<rect x="310.00" y="114" width="445.00" height="22" rx="0" fill="#e1e9f1"/>
+<rect x="310.00" y="114" width="336.26" height="22" rx="0" fill="#3270b5"/>
+<rect x="646.26" y="114" width="86.73" height="22" rx="0" fill="#7751bb"/>
+<rect x="732.99" y="114" width="22.01" height="22" rx="0" fill="#007d79"/>
+<text x="30.00" y="182" font-size="19" fill="#152846" font-weight="700" text-anchor="start">4 × 32K</text>
+<text x="206.00" y="182" font-size="18" fill="#49617d" font-weight="400" text-anchor="start">F16</text>
+<text x="838.00" y="182" font-size="20" fill="#152846" font-weight="700" text-anchor="end">3,387</text>
+<text x="970.00" y="182" font-size="19" fill="#007d79" font-weight="700" text-anchor="end">−19.10%</text>
+<rect x="310.00" y="164" width="445.00" height="22" rx="0" fill="#e1e9f1"/>
+<rect x="310.00" y="164" width="251.46" height="22" rx="0" fill="#3270b5"/>
+<rect x="561.46" y="164" width="86.73" height="22" rx="0" fill="#7751bb"/>
+<rect x="648.19" y="164" width="21.83" height="22" rx="0" fill="#007d79"/>
+<text x="30.00" y="232" font-size="19" fill="#152846" font-weight="700" text-anchor="start">4 × 32K</text>
+<text x="206.00" y="232" font-size="18" fill="#49617d" font-weight="400" text-anchor="start">Q8_0</text>
+<text x="838.00" y="232" font-size="20" fill="#152846" font-weight="700" text-anchor="end">3,199</text>
+<text x="970.00" y="232" font-size="19" fill="#007d79" font-weight="700" text-anchor="end">−23.59%</text>
+<rect x="310.00" y="214" width="445.00" height="22" rx="0" fill="#e1e9f1"/>
+<rect x="310.00" y="214" width="251.46" height="22" rx="0" fill="#3270b5"/>
+<rect x="561.46" y="214" width="46.08" height="22" rx="0" fill="#7751bb"/>
+<rect x="607.53" y="214" width="42.51" height="22" rx="0" fill="#007d79"/>
+<text x="30.00" y="282" font-size="19" fill="#152846" font-weight="700" text-anchor="start">8 × 32K</text>
+<text x="206.00" y="282" font-size="18" fill="#49617d" font-weight="400" text-anchor="start">Q8_0</text>
+<text x="838.00" y="282" font-size="20" fill="#152846" font-weight="700" text-anchor="end">3,891</text>
+<text x="970.00" y="282" font-size="19" fill="#007d79" font-weight="700" text-anchor="end">−7.06%</text>
+<rect x="310.00" y="264" width="445.00" height="22" rx="0" fill="#e1e9f1"/>
+<rect x="310.00" y="264" width="251.46" height="22" rx="0" fill="#3270b5"/>
+<rect x="561.46" y="264" width="92.15" height="22" rx="0" fill="#7751bb"/>
+<rect x="653.61" y="264" width="69.98" height="22" rx="0" fill="#007d79"/>
+<text x="30.00" y="332" font-size="19" fill="#152846" font-weight="700" text-anchor="start">4 × 64K</text>
+<text x="206.00" y="332" font-size="18" fill="#49617d" font-weight="400" text-anchor="start">Q8_0</text>
+<text x="838.00" y="332" font-size="20" fill="#152846" font-weight="700" text-anchor="end">3,927</text>
+<text x="970.00" y="332" font-size="19" fill="#007d79" font-weight="700" text-anchor="end">−6.20%</text>
+<rect x="310.00" y="314" width="445.00" height="22" rx="0" fill="#e1e9f1"/>
+<rect x="310.00" y="314" width="251.46" height="22" rx="0" fill="#3270b5"/>
+<rect x="561.46" y="314" width="89.44" height="22" rx="0" fill="#7751bb"/>
+<rect x="650.90" y="314" width="76.52" height="22" rx="0" fill="#007d79"/>
+<text x="30.00" y="385" font-size="18" fill="#49617d" font-weight="400" text-anchor="start">Rows 2–5 use the compact vocabulary. Changes compare logged buffers with the first row.</text>
+</svg>

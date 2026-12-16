@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" font-family="Arial, Helvetica, sans-serif">
+<title>Short-prompt performance</title>
+<rect x="0.00" y="0" width="1000.00" height="340" rx="18" fill="#f3f6f9"/>
+<text x="30.00" y="44" font-size="28" fill="#152846" font-weight="700" text-anchor="start">Short-prompt performance</text>
+<text x="970.00" y="42" font-size="18" fill="#49617d" font-weight="400" text-anchor="end">Gemma 4 E2B  ·  15 matching completions per run</text>
+<rect x="499.00" y="76" width="2.00" height="205" rx="0" fill="#d9e3ed"/>
+<text x="30.00" y="95" font-size="21" fill="#152846" font-weight="700" text-anchor="start">Decode speed  ·  tokens/s</text>
+<rect x="54.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="54.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">86</text>
+<rect x="115.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="115.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">88</text>
+<rect x="176.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="176.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">90</text>
+<rect x="237.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="237.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">92</text>
+<rect x="298.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="298.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">94</text>
+<rect x="359.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="359.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">96</text>
+<rect x="163.19" y="154" width="174.46" height="4" rx="0" fill="#9abac4"/>
+<circle cx="163.19" cy="156" r="7" fill="#49617d"/>
+<text x="163.19" y="141" font-size="18" fill="#49617d" font-weight="700" text-anchor="middle">89.58</text>
+<circle cx="337.65" cy="156" r="7" fill="#007d79"/>
+<text x="337.65" y="141" font-size="18" fill="#007d79" font-weight="700" text-anchor="middle">95.30</text>
+<text x="470.00" y="157" font-size="22" fill="#007d79" font-weight="700" text-anchor="end">+6.4%</text>
+<rect x="100.36" y="228" width="202.52" height="4" rx="0" fill="#9abac4"/>
+<circle cx="100.36" cy="230" r="7" fill="#49617d"/>
+<text x="100.36" y="215" font-size="18" fill="#49617d" font-weight="700" text-anchor="middle">87.52</text>
+<circle cx="302.88" cy="230" r="7" fill="#007d79"/>
+<text x="302.88" y="215" font-size="18" fill="#007d79" font-weight="700" text-anchor="middle">94.16</text>
+<text x="470.00" y="231" font-size="22" fill="#007d79" font-weight="700" text-anchor="end">+7.6%</text>
+<text x="528.00" y="95" font-size="21" fill="#152846" font-weight="700" text-anchor="start">Total wall time  ·  seconds</text>
+<rect x="552.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="552.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">9</text>
+<rect x="613.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="613.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">9.2</text>
+<rect x="674.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="674.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">9.4</text>
+<rect x="735.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="735.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">9.6</text>
+<rect x="796.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="796.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">9.8</text>
+<rect x="857.00" y="120" width="1.00" height="126" rx="0" fill="#d9e3ed"/>
+<text x="857.00" y="270" font-size="17" fill="#49617d" font-weight="400" text-anchor="middle">10</text>
+<rect x="586.45" y="154" width="178.60" height="4" rx="0" fill="#9abac4"/>
+<circle cx="765.05" cy="156" r="7" fill="#49617d"/>
+<text x="765.05" y="141" font-size="18" fill="#49617d" font-weight="700" text-anchor="middle">9.70</text>
+<circle cx="586.45" cy="156" r="7" fill="#007d79"/>
+<text x="586.45" y="141" font-size="18" fill="#007d79" font-weight="700" text-anchor="middle">9.11</text>
+<text x="968.00" y="157" font-size="22" fill="#007d79" font-weight="700" text-anchor="end">−6.0%</text>
+<rect x="619.63" y="228" width="205.44" height="4" rx="0" fill="#9abac4"/>
+<circle cx="825.07" cy="230" r="7" fill="#49617d"/>
+<text x="825.07" y="215" font-size="18" fill="#49617d" font-weight="700" text-anchor="middle">9.90</text>
+<circle cx="619.63" cy="230" r="7" fill="#007d79"/>
+<text x="619.63" y="215" font-size="18" fill="#007d79" font-weight="700" text-anchor="middle">9.22</text>
+<text x="968.00" y="231" font-size="22" fill="#007d79" font-weight="700" text-anchor="end">−6.8%</text>
+<rect x="30.00" y="302" width="14.00" height="14" rx="7" fill="#49617d"/>
+<text x="52.00" y="315" font-size="18" fill="#49617d" font-weight="700" text-anchor="start">Original</text>
+<rect x="158.00" y="302" width="14.00" height="14" rx="7" fill="#007d79"/>
+<text x="180.00" y="315" font-size="18" fill="#007d79" font-weight="700" text-anchor="start">Compact</text>
+<text x="970.00" y="315" font-size="18" fill="#49617d" font-weight="400" text-anchor="end">Top row loaded the original first. Bottom row reversed the order.</text>
+</svg>
