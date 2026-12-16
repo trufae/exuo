@@ -11,6 +11,8 @@ with the Thor filter, about **1.9%** of its tensor data. Savings depend on the
 size of the vocabulary tables relative to the rest of the model.
 [Measurements and reproduction](#measurements-on-thor)
 
+[Explore the expert graph](doc/expert-graph.html) in a browser or [read the findings](doc/graph.md).
+
 ## Choosing what to remove
 
 - [Answers to ten deployment questions](doc/faq.md) cover memory, speed, quality and compatibility.

@@ -1,0 +1,194 @@
+[
+  {
+    "group": "english",
+    "answer": "Lisbon",
+    "exact": true,
+    "finish": "stop",
+    "input": 37,
+    "output": 4
+  },
+  {
+    "group": "english",
+    "answer": "2028-02-29",
+    "exact": true,
+    "finish": "stop",
+    "input": 45,
+    "output": 11
+  },
+  {
+    "group": "english",
+    "answer": "24",
+    "exact": true,
+    "finish": "stop",
+    "input": 52,
+    "output": 3
+  },
+  {
+    "group": "english",
+    "answer": "swim",
+    "exact": false,
+    "finish": "stop",
+    "input": 39,
+    "output": 3
+  },
+  {
+    "group": "spanish",
+    "answer": "Lima",
+    "exact": true,
+    "finish": "stop",
+    "input": 46,
+    "output": 3
+  },
+  {
+    "group": "spanish",
+    "answer": "¡Qué pingüino más pequeño!",
+    "exact": true,
+    "finish": "stop",
+    "input": 39,
+    "output": 9
+  },
+  {
+    "group": "spanish",
+    "answer": "247",
+    "exact": true,
+    "finish": "stop",
+    "input": 45,
+    "output": 4
+  },
+  {
+    "group": "spanish",
+    "answer": "Córdoba",
+    "exact": true,
+    "finish": "stop",
+    "input": 50,
+    "output": 3
+  },
+  {
+    "group": "code",
+    "answer": "30",
+    "exact": true,
+    "finish": "stop",
+    "input": 51,
+    "output": 3
+  },
+  {
+    "group": "code",
+    "answer": "33",
+    "exact": false,
+    "finish": "stop",
+    "input": 45,
+    "output": 3
+  },
+  {
+    "group": "code",
+    "answer": "2",
+    "exact": true,
+    "finish": "stop",
+    "input": 60,
+    "output": 2
+  },
+  {
+    "group": "code",
+    "answer": "v2::JET::42",
+    "exact": true,
+    "finish": "stop",
+    "input": 50,
+    "output": 8
+  },
+  {
+    "group": "format",
+    "answer": "ZX_JET-09b",
+    "exact": true,
+    "finish": "stop",
+    "input": 42,
+    "output": 8
+  },
+  {
+    "group": "format",
+    "answer": "{\"ok\":true}",
+    "exact": true,
+    "finish": "stop",
+    "input": 41,
+    "output": 6
+  },
+  {
+    "group": "format",
+    "answer": "3 ≤ 5 → ✓",
+    "exact": true,
+    "finish": "stop",
+    "input": 39,
+    "output": 7
+  },
+  {
+    "group": "format",
+    "answer": "✅ 25€ — año",
+    "exact": true,
+    "finish": "stop",
+    "input": 42,
+    "output": 8
+  },
+  {
+    "group": "chinese",
+    "answer": "apple",
+    "exact": true,
+    "finish": "stop",
+    "input": 39,
+    "output": 2
+  },
+  {
+    "group": "chinese",
+    "answer": "7 + 8 = 15",
+    "exact": false,
+    "finish": "stop",
+    "input": 36,
+    "output": 9
+  },
+  {
+    "group": "chinese",
+    "answer": "谢谢",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 2
+  },
+  {
+    "group": "chinese",
+    "answer": "北京欢迎你",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 3
+  },
+  {
+    "group": "russian",
+    "answer": "cat",
+    "exact": true,
+    "finish": "stop",
+    "input": 37,
+    "output": 2
+  },
+  {
+    "group": "russian",
+    "answer": "Доброе утро",
+    "exact": true,
+    "finish": "stop",
+    "input": 37,
+    "output": 5
+  },
+  {
+    "group": "greek",
+    "answer": "water",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 2
+  },
+  {
+    "group": "greek",
+    "answer": "Καλημέρα",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 6
+  }
+]

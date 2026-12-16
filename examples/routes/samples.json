@@ -1,0 +1,9 @@
+[
+  ["Chinese", "zh.txt", "han"],
+  ["English", "en.txt", "latin"],
+  ["Spanish", "es.txt", "latin"],
+  ["Russian", "ru.txt", "cyrillic"],
+  ["Greek", "el.txt", "greek"],
+  ["Python", "../../bench_gguf.py", null],
+  ["Math", "math.txt", null]
+]
