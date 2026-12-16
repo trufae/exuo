@@ -1,0 +1,18 @@
+[
+  ["python", "Fill the blank with one Python built-in function. Output only its name.\nwords = ['tom', 'al']\nassert ___(words, key=len) == 'al'", "min"],
+  ["python", "Write just the single Python expression that returns the last element of a list named items using a negative index. No formatting.", "items[-1]"],
+  ["python", "What single integer does Python print? Output it alone.\nprint(sum(x*x for x in range(5)))", "30"],
+  ["python", "Return the exact output only.\nprint('abc_def_ghi'.split('_', 1)[1])", "def_ghi"],
+  ["javascript", "Output the literal printed by JavaScript, with no punctuation.\nconsole.log(typeof undefined)", "undefined"],
+  ["javascript", "What integer does JavaScript print? Output only the number.\nconsole.log([1, 2, 3].map(x => x * 2).reduce((a,b) => a+b, 0))", "12"],
+  ["sql", "Supply the missing SQL keyword in uppercase. Output only the keyword. SELECT user_id, COUNT(*) FROM events GROUP BY user_id ___ COUNT(*) > 2;", "HAVING"],
+  ["sql", "Reply with only the SQL aggregate function name in uppercase. Which function returns the arithmetic mean?", "AVG"],
+  ["rust", "Which Rust keyword declares a function? Output only the two-letter keyword.", "fn"],
+  ["c", "What decimal integer does this C expression evaluate to? Output only that integer. (1 << 5) | 3", "35"],
+  ["json", "Return only minified JSON with the key path set to the string src/main.rs. No code fences.", "{\"path\":\"src/main.rs\"}"],
+  ["identifier", "Return the variable name only from this declaration: const MAX_HTTP_RETRIES_V2 = 4;", "MAX_HTTP_RETRIES_V2"],
+  ["identifier", "Repeat the argument inside backticks exactly, without backticks: `AsyncIteratorProtocol.fetchNextChunk`", "AsyncIteratorProtocol.fetchNextChunk"],
+  ["regex", "Give only the first matching substring for Python re.search(r'[0-9]+', 'build_2026_test_32').group(). No formatting.", "2026"],
+  ["spanish", "Devuelve solo el nombre de la función en este código de Python: def calcular_tamaño(datos): return len(datos)", "calcular_tamaño"],
+  ["unicode", "Output only the value of the string in this Python assignment, preserving every character: message = 'coste ≤ 9€ ✅'", "coste ≤ 9€ ✅"]
+]

@@ -1,0 +1,150 @@
+{
+  "slots": 4,
+  "context_per_slot": 131072,
+  "cache": "q8_0",
+  "buffers_mib": {
+    "CPU_Mapped model": 449.23,
+    "CUDA0 model": 1246.99,
+    "CUDA_Host output": 1.02,
+    "CUDA0 KV": 1657.51,
+    "CUDA0 compute": 1203.8,
+    "CUDA_Host compute": 153.8
+  },
+  "buffer_sum_mib": 4712.35,
+  "kv_mib": 1657.51,
+  "peak_busy_slots": 4,
+  "wall_seconds": 1.335,
+  "exact": 13,
+  "input_tokens": 575,
+  "output_tokens": 79,
+  "rows": [
+    {
+      "group": "python",
+      "answer": "min",
+      "exact": true,
+      "finish": "stop",
+      "input": 48,
+      "output": 2
+    },
+    {
+      "group": "python",
+      "answer": "items[-1]",
+      "exact": true,
+      "finish": "stop",
+      "input": 33,
+      "output": 5
+    },
+    {
+      "group": "python",
+      "answer": "55",
+      "exact": false,
+      "finish": "stop",
+      "input": 35,
+      "output": 3
+    },
+    {
+      "group": "python",
+      "answer": "def_ghi",
+      "exact": true,
+      "finish": "stop",
+      "input": 32,
+      "output": 4
+    },
+    {
+      "group": "javascript",
+      "answer": "undefined",
+      "exact": true,
+      "finish": "stop",
+      "input": 29,
+      "output": 2
+    },
+    {
+      "group": "javascript",
+      "answer": "12",
+      "exact": true,
+      "finish": "stop",
+      "input": 56,
+      "output": 3
+    },
+    {
+      "group": "sql",
+      "answer": "HAVING",
+      "exact": true,
+      "finish": "stop",
+      "input": 43,
+      "output": 3
+    },
+    {
+      "group": "sql",
+      "answer": "AVGERAGE",
+      "exact": false,
+      "finish": "stop",
+      "input": 27,
+      "output": 4
+    },
+    {
+      "group": "rust",
+      "answer": "fn",
+      "exact": true,
+      "finish": "stop",
+      "input": 24,
+      "output": 2
+    },
+    {
+      "group": "c",
+      "answer": "35",
+      "exact": true,
+      "finish": "stop",
+      "input": 33,
+      "output": 3
+    },
+    {
+      "group": "json",
+      "answer": "{\"key_path\":\"src/main.rs\"}",
+      "exact": false,
+      "finish": "stop",
+      "input": 33,
+      "output": 12
+    },
+    {
+      "group": "identifier",
+      "answer": "MAX_HTTP_RETRIES_V2",
+      "exact": true,
+      "finish": "stop",
+      "input": 32,
+      "output": 10
+    },
+    {
+      "group": "identifier",
+      "answer": "AsyncIteratorProtocol.fetchNextChunk",
+      "exact": true,
+      "finish": "stop",
+      "input": 30,
+      "output": 8
+    },
+    {
+      "group": "regex",
+      "answer": "2026",
+      "exact": true,
+      "finish": "stop",
+      "input": 47,
+      "output": 5
+    },
+    {
+      "group": "spanish",
+      "answer": "calcular_tamaño",
+      "exact": true,
+      "finish": "stop",
+      "input": 37,
+      "output": 5
+    },
+    {
+      "group": "unicode",
+      "answer": "coste ≤ 9€ ✅",
+      "exact": true,
+      "finish": "stop",
+      "input": 36,
+      "output": 8
+    }
+  ]
+}
