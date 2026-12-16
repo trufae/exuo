@@ -28,6 +28,8 @@ def convert(args, out):
     vocab = {s: i for i, s in enumerate(tokens)}
     if len(vocab) != len(tokens):
         raise ValueError("duplicate GGUF tokens")
+    if args.calibration_vocab is not None and args.calibration_vocab != vocab:
+        raise ValueError("calibration tokenizer IDs do not match GGUF tokens")
     protected = set(args.keep_ids)
     id_fields = {k: v.contents() for k, v in fields.items() if k.endswith("_token_id")}
     protected.update(i for i in id_fields.values() if i not in (-1, 0xFFFFFFFF))
@@ -41,7 +43,13 @@ def convert(args, out):
         )
     merges = fields[T.MERGES].contents() if T.MERGES in fields else []
     sel = select(
-        vocab, merges, protected, kind == "gpt2", args.profile, args.keep_chars
+        vocab,
+        merges,
+        protected,
+        kind == "gpt2",
+        args.profile,
+        args.keep_chars,
+        base_limit=args.base_limit,
     )
     if kind in ("gemma4", "gpt2") and not sel.merges:
         raise ValueError("no BPE merges left")

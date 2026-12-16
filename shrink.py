@@ -11,6 +11,9 @@ from weights import read_json, write_json
 
 def run(args):
     args = argparse.Namespace(**vars(args))
+    args.base_limit = getattr(args, "base_limit", None)
+    if args.base_limit is not None and args.base_limit < 1:
+        raise ValueError("--base-limit must be positive")
     if getattr(args, "drop_media_tokens", False) and not getattr(
         args, "mlx_text_only", False
     ):
@@ -35,12 +38,44 @@ def run(args):
         raise ValueError(
             "--keep-ids expects a JSON array of original integer token IDs"
         )
+    args.calibration_vocab = None
+    files = getattr(args, "keep_text", None)
+    if files:
+        from tokenizers import Tokenizer
+
+        if args.source.is_dir():
+            path = args.source / "tokenizer.json"
+            if not path.is_file():
+                path = args.source / "tokenizer-compat/tokenizer.json"
+        else:
+            path = getattr(args, "tokenizer", None)
+            if not path:
+                raise ValueError(
+                    "GGUF --keep-text requires a matching --tokenizer FILE"
+                )
+        tok = Tokenizer.from_file(str(path))
+        if args.source.is_file():
+            args.calibration_vocab = tok.get_vocab()
+        observed = set()
+        for path in files:
+            observed.update(
+                tok.encode(
+                    path.read_text(encoding="utf-8"), add_special_tokens=False
+                ).ids
+            )
+        args.keep_ids.extend(sorted(observed))
+    if getattr(args, "tokenizer", None) and (not files or args.source.is_dir()):
+        raise ValueError("--tokenizer is for GGUF --keep-text only")
 
     def build(out):
         plan = convert(args, out)
         if getattr(args, "removed_ids_only", False):
             return plan.sel.removed_ids
         summary = dict(profile=args.profile, **plan.report())
+        if args.base_limit is not None:
+            summary["base_limit"] = args.base_limit
+        if files:
+            summary["observed_ids"] = len(observed)
         if out:
             write_json(
                 out / "decn.json",
@@ -89,6 +124,20 @@ def main():
     )
     parser.add_argument(
         "--keep-ids", type=Path, help="also retain IDs in this JSON array"
+    )
+    parser.add_argument(
+        "--base-limit",
+        type=int,
+        help="experimental: exclude multi-character words at or above this original ID unless protected",
+    )
+    parser.add_argument(
+        "--keep-text",
+        type=Path,
+        nargs="+",
+        help="protect exact token IDs seen in these UTF-8 files",
+    )
+    parser.add_argument(
+        "--tokenizer", type=Path, help="matching tokenizer.json for GGUF --keep-text"
     )
     parser.add_argument(
         "--keep-chars",

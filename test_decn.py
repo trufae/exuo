@@ -173,6 +173,26 @@ class Checkpoint(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "new directory"):
             run(self.args)
 
+    def test_calibrated_id_limit(self):
+        self.safe()
+        self.args.base_limit = 256
+        self.args.removed_ids_only = True
+        self.args.output = None
+        self.assertIn(self.vocab["JET"], run(self.args))
+        corpus = self.root / "example.txt"
+        corpus.write_text("JET中", encoding="utf-8")
+        self.args.keep_text = [corpus]
+        self.args.removed_ids_only = False
+        self.args.output = self.out
+        report = run(self.args)
+        self.assertEqual(report["base_limit"], 256)
+        self.assertEqual(report["observed_ids"], 2)
+        mapping = read_json(self.out / "decn.json")["new_to_old"]
+        for s in ("JET", encoded("中"), "JE"):
+            self.assertIn(self.vocab[s], mapping)
+        self.assertNotIn(self.vocab[encoded("Ж")], mapping)
+        verify(self.src, self.out, True, [corpus])
+
     def test_removed_id_report_excludes_padding(self):
         self.safe()
         self.args.removed_ids_only = True
@@ -385,6 +405,17 @@ class Checkpoint(unittest.TestCase):
         w.write_kv_data_to_file()
         w.write_tensors_to_file()
         w.close()
+        self.args.keep_text = [self.root / "code.txt"]
+        self.args.keep_text[0].write_text("JET", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "matching --tokenizer"):
+            run(self.args)
+        self.args.tokenizer = self.root / "tokenizer.json"
+        tok = Tokenizer(models.BPE(self.vocab, self.pairs))
+        tok.save(str(self.args.tokenizer))
+        with self.assertRaisesRegex(ValueError, "do not match GGUF"):
+            run(self.args)
+        tok.add_special_tokens(["<end>"])
+        tok.save(str(self.args.tokenizer))
         run(self.args)
         verify(self.args.source, self.out, True)
         out = gguf.GGUFReader(self.out / "model.gguf")

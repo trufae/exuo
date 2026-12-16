@@ -53,7 +53,16 @@ class Selection:
         return None
 
 
-def select(vocab, merges, protected, byte_level, profile, keep_chars=(), excluded=()):
+def select(
+    vocab,
+    merges,
+    protected,
+    byte_level,
+    profile,
+    keep_chars=(),
+    excluded=(),
+    base_limit=None,
+):
     """Select whole tokens and recursively keep every merge path to them."""
     if len(set(vocab.values())) != len(vocab) or not vocab:
         raise ValueError("empty vocabulary or duplicate IDs")
@@ -90,6 +99,13 @@ def select(vocab, merges, protected, byte_level, profile, keep_chars=(), exclude
                 raise ValueError(f"non-byte token {s!r} in ByteLevel vocabulary") from e
         else:
             text = s.replace("▁", " ")
+        if (
+            base_limit is not None
+            and i >= base_limit
+            and len(text) > 1
+            and any(c.isalpha() for c in text)
+        ):
+            continue
         if all(allowed(c, profile) or c in keep_chars for c in text):
             kept.add(i)
 
@@ -221,6 +237,7 @@ def compact_tokenizer(tok, configs, args, excluded=()):
         args.profile,
         args.keep_chars,
         excluded,
+        args.base_limit,
     )
     visit(selection.remap)
     for entry in tok["added_tokens"]:
