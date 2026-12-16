@@ -1,0 +1,25 @@
+{
+  "profile": "ascii",
+  "format": "gguf",
+  "original_rows": 262144,
+  "tokenizer_entries": 262144,
+  "merge_dependencies": 14088,
+  "kept_rows": 103061,
+  "missing_source_bytes": [],
+  "removed_rows": 159083,
+  "removed_percent": 60.685,
+  "original_tensor_bytes": 3090917516,
+  "saved_tensor_bytes": 1117398992,
+  "omitted_multimodal_bytes": 0,
+  "compact_tensor_bytes": 1973518524,
+  "saved_tensor_percent": 36.151,
+  "saved_bytes_per_full_head_scan": 137447712,
+  "saved_mib": 1065.63,
+  "bytes_per_row": {
+    "per_layer_token_embd.weight": 6160,
+    "token_embd.weight": 864
+  },
+  "requires_qwen4_ple_adapter": false,
+  "base_limit": 131072,
+  "observed_ids": 1493
+}

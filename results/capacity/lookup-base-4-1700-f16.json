@@ -1,0 +1,57 @@
+{
+  "model": "gemma.gguf",
+  "workload": "retrieval",
+  "code_lines": 1700,
+  "slots": 4,
+  "context_per_slot": 32768,
+  "cache": "f16",
+  "buffers_mib": {
+    "CPU_Mapped model": 1756.0,
+    "CUDA0 model": 1407.73,
+    "CUDA_Host output": 4.0,
+    "CUDA0 KV": 816.0,
+    "CUDA0 compute": 146.52,
+    "CUDA_Host compute": 56.52
+  },
+  "buffer_sum_mib": 4186.77,
+  "kv_mib": 816.0,
+  "peak_busy_slots": 4,
+  "wall_seconds": 43.789,
+  "exact": 4,
+  "input_tokens": 110654,
+  "output_tokens": 41,
+  "rows": [
+    {
+      "group": "retrieval",
+      "answer": "d1d5bb674f",
+      "exact": true,
+      "finish": "stop",
+      "input": 27664,
+      "output": 10
+    },
+    {
+      "group": "retrieval",
+      "answer": "3582bb275e",
+      "exact": true,
+      "finish": "stop",
+      "input": 27663,
+      "output": 10
+    },
+    {
+      "group": "retrieval",
+      "answer": "804c137655",
+      "exact": true,
+      "finish": "stop",
+      "input": 27663,
+      "output": 11
+    },
+    {
+      "group": "retrieval",
+      "answer": "a6626aa131",
+      "exact": true,
+      "finish": "stop",
+      "input": 27664,
+      "output": 10
+    }
+  ]
+}

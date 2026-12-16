@@ -90,6 +90,97 @@
       }
     }
   },
+  "code-131072": {
+    "code": {
+      "original_tokens": 20385,
+      "compact_tokens": 20385,
+      "identical": 8,
+      "files": {
+        "experts.py": {
+          "original_tokens": 3113,
+          "compact_tokens": 3113,
+          "identical": true
+        },
+        "gguf_model.py": {
+          "original_tokens": 1294,
+          "compact_tokens": 1294,
+          "identical": true
+        },
+        "safe_model.py": {
+          "original_tokens": 3224,
+          "compact_tokens": 3224,
+          "identical": true
+        },
+        "shrink.py": {
+          "original_tokens": 1241,
+          "compact_tokens": 1241,
+          "identical": true
+        },
+        "test_decn.py": {
+          "original_tokens": 5053,
+          "compact_tokens": 5053,
+          "identical": true
+        },
+        "verify.py": {
+          "original_tokens": 2434,
+          "compact_tokens": 2434,
+          "identical": true
+        },
+        "vocabulary.py": {
+          "original_tokens": 2464,
+          "compact_tokens": 2464,
+          "identical": true
+        },
+        "weights.py": {
+          "original_tokens": 1562,
+          "compact_tokens": 1562,
+          "identical": true
+        }
+      }
+    },
+    "heldout": {
+      "original_tokens": 6557,
+      "compact_tokens": 6562,
+      "identical": 5,
+      "files": {
+        "bench_gguf.py": {
+          "original_tokens": 1367,
+          "compact_tokens": 1371,
+          "identical": false
+        },
+        "bench_mlx.py": {
+          "original_tokens": 636,
+          "compact_tokens": 636,
+          "identical": true
+        },
+        "bench_stream.py": {
+          "original_tokens": 712,
+          "compact_tokens": 712,
+          "identical": true
+        },
+        "check_chat.py": {
+          "original_tokens": 492,
+          "compact_tokens": 493,
+          "identical": false
+        },
+        "compare_routes.py": {
+          "original_tokens": 564,
+          "compact_tokens": 564,
+          "identical": true
+        },
+        "expert_graph.py": {
+          "original_tokens": 1106,
+          "compact_tokens": 1106,
+          "identical": true
+        },
+        "routes.py": {
+          "original_tokens": 1680,
+          "compact_tokens": 1680,
+          "identical": true
+        }
+      }
+    }
+  },
   "code-65536": {
     "code": {
       "original_tokens": 20385,
