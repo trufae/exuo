@@ -172,6 +172,27 @@ class Checkpoint(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "new directory"):
             run(self.args)
 
+    def test_extra_characters_and_scan_estimate(self):
+        self.safe()
+        self.args.profile = "ascii"
+        files = [self.root / "es", self.root / "symbols"]
+        for path, char in zip(files, ["é", "’"]):
+            path.write_text(char, encoding="utf-8")
+        self.args.keep_chars_files = files
+        report = run(self.args)
+        mapping = read_json(self.out / "decn.json")["old_to_new"]
+        for s in ("é", "’", "JET"):
+            self.assertGreaterEqual(mapping[self.vocab[encoded(s)]], 0)
+        self.assertEqual(mapping[self.vocab[encoded("中")]], -1)
+        self.assertEqual(
+            report["saved_bytes_per_full_head_scan"], 28 * report["removed_rows"]
+        )
+        self.assertEqual(
+            report["compact_tensor_bytes"] + report["saved_tensor_bytes"],
+            report["original_tensor_bytes"],
+        )
+        verify(self.src, self.out, True)
+
     def test_unknown_axis(self):
         self.safe(extra={"mystery": np.zeros((7, self.rows), dtype=np.float16)})
         with self.assertRaisesRegex(ValueError, "unknown vocabulary axis"):

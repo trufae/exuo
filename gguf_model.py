@@ -39,7 +39,9 @@ def convert(args, out):
             vocab[s] for s in fields["tokenizer.ggml.added_tokens"].contents()
         )
     merges = fields[T.MERGES].contents() if T.MERGES in fields else []
-    sel = select(vocab, merges, protected, kind == "gpt2", args.profile)
+    sel = select(
+        vocab, merges, protected, kind == "gpt2", args.profile, args.keep_chars
+    )
     if kind in ("gemma4", "gpt2") and not sel.merges:
         raise ValueError("no BPE merges left")
     plan = Plan(sel, len(tokens), "gguf")

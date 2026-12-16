@@ -11,6 +11,8 @@ with the Thor filter, about **1.9%** of its tensor data. Savings depend on the
 size of the vocabulary tables relative to the rest of the model.
 [Measurements and reproduction](#measurements-on-thor)
 
+See [the experiment notes](doc/vocabulary.md) for a narrower Spanish and code profile.
+
 ## Quick start
 
 Run from the repository root with Python 3.10+ and local model files. Conversion
@@ -19,18 +21,18 @@ runs on CPU. Keep the original and allow enough disk space for a second checkpoi
 ```sh
 python3 -m venv /tmp/decn-env
 . /tmp/decn-env/bin/activate
-python -m pip install -r decn/requirements.txt
+python -m pip install -r requirements.txt
 
 # With no output path, estimate savings and list affected tensors.
-python decn/shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf
+python shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf
 
 # A GGUF input produces a new directory containing model.gguf and decn.json.
-python decn/shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small
-python decn/verify.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small --full
+python shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small
+python verify.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small --full
 
 # For Hugging Face or MLX-LM, pass the directory containing config.json.
-python decn/shrink.py /models/gemma-4-e2b-it-4bit /models/gemma-mlx-small
-python decn/verify.py /models/gemma-4-e2b-it-4bit /models/gemma-mlx-small --full
+python shrink.py /models/gemma-4-e2b-it-4bit /models/gemma-mlx-small
+python verify.py /models/gemma-4-e2b-it-4bit /models/gemma-mlx-small --full
 ```
 
 The output must be a new directory outside the source. The tool stages files
@@ -43,6 +45,7 @@ Point your runtime at the **new** model and tokenizer together. For GGUF, load
 | `--profile latin` (default) | Thor ranges plus characters with LATIN in their Unicode name and combining marks U+0300–036F |
 | `--profile thor` | Original compact heuristic, U+0000–024F and U+2000–206F |
 | `--profile ascii` | ASCII text and code, with byte fallback for accented characters |
+| `--keep-chars FILE` | Extend any profile with characters from a UTF-8 file. Repeat for more files. |
 | `--keep-ids keep.json` | Also retain a JSON array of original IDs, for example tokens from a domain-specific evaluation set |
 
 These are character heuristics. All profiles preserve added tokens, recognized
@@ -147,12 +150,12 @@ loader can return plausible but incorrect answers.
 
 ```sh
 q="$HOME/.cache/huggingface/hub/models--RadixArk--Qwen4-35B-A3B-NVFP4/snapshots/7d83fac3c8f038eebf69d6373e332853fb5001a7"
-python decn/shrink.py "$q" /models/qwen4-small --profile thor --qwen4-ple
-python decn/verify.py "$q" /models/qwen4-small --full
-decn/serve-qwen4.sh /models/qwen4-small
+python shrink.py "$q" /models/qwen4-small --profile thor --qwen4-ple
+python verify.py "$q" /models/qwen4-small --full
+./serve-qwen4.sh /models/qwen4-small
 
 # To run the original as a control, stop the first server and run this instead.
-decn/serve-qwen4.sh --original "$q"
+./serve-qwen4.sh --original "$q"
 ```
 
 Both commands need Docker, NVIDIA Thor and `vllmqwen-mjolnir:qwen4-pr92`.
@@ -210,8 +213,8 @@ at 1,485 positions across batches of 1, 2, 4 and 8.
 ### GGUF decode and chat
 
 ```sh
-python decn/bench_gguf.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small
-python decn/bench_gguf.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small --reverse
+python bench_gguf.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small
+python bench_gguf.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small --reverse
 ```
 
 Use a recent `llama-server` on PATH or specify `--server /path/to/llama-server`.
@@ -244,7 +247,7 @@ other weights too. With fast tokenizer directories you can compare real files
 and inspect which original IDs would be useful to retain.
 
 ```sh
-python decn/verify.py "$q" /models/qwen4-small --text README.md kernels/qwen4/tuning/*.py run-qwen4*.sh
+python verify.py "$q" /models/qwen4-small --text README.md kernels/qwen4/tuning/*.py run-qwen4*.sh
 ```
 
 At revision `2cc379d` all 23 files matched after translating IDs, with 46,687
@@ -254,4 +257,4 @@ encoded separately with automatic special-token insertion disabled.
 With `mlx-lm` installed, `--mlx-prompt '¿Qué significa JETSON-42?'` also loads
 both models in sequence and compares last-position logits. Use a prompt whose
 tokenization should be preserved. Run the offline regression tests with
-`python decn/test_decn.py`.
+`python test_decn.py`.

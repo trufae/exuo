@@ -52,7 +52,7 @@ class Selection:
         return None
 
 
-def select(vocab, merges, protected, byte_level, profile):
+def select(vocab, merges, protected, byte_level, profile, keep_chars=()):
     """Select whole tokens and recursively keep every merge path to them."""
     if len(set(vocab.values())) != len(vocab) or not vocab:
         raise ValueError("empty vocabulary or duplicate IDs")
@@ -89,7 +89,7 @@ def select(vocab, merges, protected, byte_level, profile):
                 raise ValueError(f"non-byte token {s!r} in ByteLevel vocabulary") from e
         else:
             text = s.replace("▁", " ")
-        if all(allowed(c, profile) for c in text):
+        if all(allowed(c, profile) or c in keep_chars for c in text):
             kept.add(i)
 
     parents = defaultdict(list)
@@ -206,7 +206,12 @@ def compact_tokenizer(tok, configs, args):
 
     visit(protect)
     selection = select(
-        vocab, model.get("merges", []), protected, byte_level, args.profile
+        vocab,
+        model.get("merges", []),
+        protected,
+        byte_level,
+        args.profile,
+        args.keep_chars,
     )
     visit(selection.remap)
     for entry in tok["added_tokens"]:

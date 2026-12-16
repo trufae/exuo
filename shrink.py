@@ -18,6 +18,11 @@ def run(args):
     else:
         raise ValueError("expected a local safetensors directory or a .gguf file")
     args.keep_ids = read_json(args.keep_ids) if args.keep_ids else []
+    args.keep_chars = set()
+    for path in getattr(args, "keep_chars_files", ()) or ():
+        with path.open(encoding="utf-8") as f:
+            for block in iter(lambda: f.read(65536), ""):
+                args.keep_chars.update(block)
     if not isinstance(args.keep_ids, list) or any(
         type(i) is not int for i in args.keep_ids
     ):
@@ -74,6 +79,13 @@ def main():
     )
     parser.add_argument(
         "--keep-ids", type=Path, help="also retain IDs in this JSON array"
+    )
+    parser.add_argument(
+        "--keep-chars",
+        type=Path,
+        dest="keep_chars_files",
+        action="append",
+        help="extend the profile with every character in this UTF-8 file (repeatable)",
     )
     parser.add_argument(
         "--qwen4-ple", action="store_true", help="export for the Qwen4 vLLM adapter"

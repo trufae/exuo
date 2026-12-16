@@ -93,6 +93,22 @@ class Plan:
             raise ValueError("selection removes no rows")
 
     def report(self):
+        heads = {"lm_head", "embed_out", "output", "output_projection"}
+        if not any(ROW.search(name)[1] in heads for name in self.changed):
+            heads = {
+                "embed_tokens",
+                "word_embeddings",
+                "tok_embeddings",
+                "wte",
+                "embed_in",
+                "shared",
+                "token_embd",
+            }
+        head_width = sum(
+            width
+            for name, width in self.changed.items()
+            if ROW.search(name)[1] in heads
+        )
         return {
             "format": self.format,
             "original_rows": self.rows,
@@ -104,6 +120,9 @@ class Plan:
             "removed_percent": round(100 * (1 - self.size / self.rows), 3),
             "original_tensor_bytes": self.total,
             "saved_tensor_bytes": self.saved,
+            "compact_tensor_bytes": self.total - self.saved,
+            "saved_tensor_percent": round(100 * self.saved / self.total, 3),
+            "saved_bytes_per_full_head_scan": head_width * (self.rows - self.size),
             "saved_mib": round(self.saved / 2**20, 2),
             "bytes_per_row": self.changed,
             "requires_qwen4_ple_adapter": self.ple,
