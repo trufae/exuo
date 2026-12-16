@@ -79,3 +79,32 @@ python routes.py "$q" held-out.json verify.py /tmp/exuo-safe.txt gguf_model.py e
 Each document is a single unframed prompt. These are small, code-heavy
 samples. The held-out sample includes the text of the chat checks. Its
 counts are used only for evaluation. Calibration never reads those counts.
+
+## Reducing the number of active experts
+
+For a separate experiment I kept all weights and the original vocabulary
+and changed the number of routed experts per token from eight to six.
+
+```sh
+./serve-qwen4.sh --original "$q" --enable-return-routed-experts \
+  --hf-overrides '{"text_config":{"num_experts_per_tok":6}}'
+# In another terminal
+python check_chat.py
+python bench_stream.py
+```
+
+This changes 320 selected groups per token to 240 across the 40 layers.
+A single read of each selected expert would fall from 540.01 to 405.01 MiB
+per token. Real memory transactions depend on caching and batching.
+Both configurations loaded 39.77 GiB in vLLM because they retain every
+expert. The shared path still runs.
+
+On Thor in eager mode with one request at a time and route capture enabled,
+median decode went from [7.745 tok/s](../results/speed/q-orig-speed.json)
+to [7.812 tok/s](../results/speed/q-k6-speed.json). Median first-event
+latency went from 301 to 298 ms. There were ten timed 48-token requests
+per model, with the six-expert trial overlapping checkpoint I/O. There is
+no convincing speed gain here. On the [target questions](quality.md) exact
+matches fell from 14/16 to [12/16](../results/chat/q-k6.json). One answer
+added an explanation, another returned 25 for a Python sum of 30. I would
+keep eight active experts for this workload.
