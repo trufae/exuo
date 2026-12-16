@@ -10,7 +10,7 @@ cut Gemma 4 E2B GGUF tensor bytes by **24.10%** (710.52 MiB) and improved
 short-prompt decode speed by **6.4–7.6%**. With Q8 KV cache, it served
 **twice as many concurrent requests** within the original buffer budget.
 
-[Quick start](#quick-start) · [Coding benchmarks](doc/coding.md) · [Expert graph](#expert-routing) · [FAQ](doc/faq.md) · [All measurements](#measurements-on-thor)
+[Quick start](#quick-start) · [Coding benchmarks](doc/coding.md) · [3D expert network](#expert-routing) · [FAQ](doc/faq.md) · [All measurements](#measurements-on-thor)
 
 ## Memory and context capacity
 
@@ -48,11 +48,25 @@ even though the model could still copy Chinese text.
 
 ## Expert routing
 
+[Download the 3D network](doc/expert-graph-3d.html?raw=true) · [Download the 2D graph](doc/expert-graph.html?raw=true) · [How to explore](doc/graph.md)
+
+Open either HTML file locally. Both use the same Qwen4 trace and work
+offline. The **3D network** shows all **10,240 routed experts** across
+40 layers. Drag to orbit, zoom into a group, or switch to **Layers**
+to see where each expert sits in the model.
+
+[![The 3D Qwen4 network with seven sample groups, a selected expert and its closest peers.](doc/graph-3d-preview.jpg)](doc/expert-graph-3d.html?raw=true)
+
+**All pairs** bundles the 22,376,453 pairs selected together at least
+once. **Strong** shows 23,419 individual links with at least three
+shared positions and a correlation of 0.50 or higher. Click an expert
+and choose **Isolate** to see its matching links.
+
+The **2D graph** centers on one expert and its top eight peers.
+
 [![Qwen4 expert graph showing layer 26 expert 193, frequently co-selected experts and selection rates by language.](doc/graph-preview.png)](doc/graph.md)
 
-[Download the interactive graph](doc/expert-graph.html?raw=true) and open it
-locally to explore **10,240 routed experts** across 40 layers. Select a
-language, Python or math to see which experts appear together. Layer 26
+Select a language, Python or math to see which experts appear together. Layer 26
 expert 193 appeared at 232 of 242 sampled Chinese positions and none of
 639 English and Spanish positions. [Routing counts](doc/routing.md)
 describe these inputs. They cannot reveal the training mix.
