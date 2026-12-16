@@ -15,7 +15,8 @@ original representation. The example GGUF fell from 3,106,738,272 bytes
 to 2,358,863,685 bytes including the ID maps. The text-only MLX directory
 with media markers removed fell from 3,583,086,498 to 1,990,549,039 bytes.
 The MLX source included the model, fast tokenizer, template, index and
-configuration files. Disk savings differ from live RAM savings, especially
+configuration files. MLX active allocations after loading dropped 24.05%
+from 2.60 to 1.98 billion bytes. Disk savings differ from live RAM savings, especially
 for modules that a loader already ignores.
 
 Editing a direction in a matrix or fine-tuning a model at the same shapes
@@ -24,8 +25,8 @@ changes those shapes. This project performs no training.
 
 ## 3. Is inference faster?
 
-[In one clean short comparison](vocabulary.md#short-prompt-speed) the GGUF
-decoded 7.6% faster on Thor, with 6.8% less end-to-end time for identical
+[Two short comparisons](vocabulary.md#short-prompt-speed) showed 6.4–7.6%
+faster GGUF decode on Thor, with 6.0–6.8% less end-to-end time for identical
 completions. The prompts were short. There is no established long-context
 prefill or first-token benefit. The [Qwen4 pruning test](experts.md) saved
 memory, with little change to per-token speed.

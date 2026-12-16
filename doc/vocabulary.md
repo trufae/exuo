@@ -38,17 +38,18 @@ actual memory traffic. The report excludes tokenizer and ID map files.
 
 On Thor, llama.cpp `70b54e1` with the ASCII + example GGUF produced 810
 tokens per arm with 15/15 identical mapped sequences and identical text
-in both orders. `bench_gguf.py` now records prompt processing and client
+in all three comparisons. `bench_gguf.py` now records prompt processing and client
 wall time. It excludes model load and one warm-up.
 
 | Run | Original tok/s | Compact tok/s | Prompt ms, original / compact | Total wall seconds, original / compact |
 |---|---:|---:|---:|---:|
 | [Original first](../results/speed/d-first.json) | 69.51 | 94.67 | 752 / 600 | 12.44 / 9.19 |
 | [Compact first](../results/speed/d-second.json) | 87.52 | 94.16 | 612 / 589 | 9.90 / 9.22 |
+| [Original first, repeated](../results/speed/d-repeat.json) | 89.58 | 95.30 | 623 / 583 | 9.70 / 9.11 |
 
 The first run overlapped the tail of a separate chat test and included
-a 45 tok/s original decode. Use the second comparison for a rough estimate
-(+7.6% decode, 6.8% less wall time). These five short prompts cannot
+a 45 tok/s original decode. The two runs without that overlap showed
+6.4–7.6% faster decode and 6.0–6.8% less wall time. These five short prompts cannot
 establish a prefill benefit on long contexts. Prompt milliseconds measure
 server processing. To measure time to first streamed token on vLLM,
 `python bench_stream.py` reports the first event, last event and intervening

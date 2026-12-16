@@ -44,7 +44,10 @@ no expected runtime benefit in the text-only launcher which skips MTP.
 Speculative decoding with that predictor is unavailable in this export.
 Keep the original. To also trim vocabulary, run `shrink.py` on the
 expert export with `--qwen4-ple`, then use the compact launcher path.
-Verify both steps separately and re-evaluate combined behavior.
+Verify both steps separately and re-evaluate combined behavior. A dry
+run of the ASCII + Spanish example on the 224-expert checkpoint estimated
+another 896.34 MiB of tensor savings. I did not run inference with both
+interventions combined.
 
 ## How many original routing decisions would be affected?
 
@@ -73,7 +76,9 @@ git show e672a01:bench_gguf.py > /tmp/exuo-bench.txt
 git show e672a01:test_decn.py > /tmp/exuo-test.txt
 git show e672a01:safe_model.py > /tmp/exuo-safe.txt
 python routes.py "$q" calibration.json /tmp/exuo-{shrink,readme,bench,test}.txt examples/routes/{en,es}.txt
-python routes.py "$q" held-out.json verify.py /tmp/exuo-safe.txt gguf_model.py examples/checks.json
+git show e672a01:verify.py > /tmp/exuo-verify.txt
+git show e672a01:gguf_model.py > /tmp/exuo-gguf.txt
+python routes.py "$q" held-out.json /tmp/exuo-{verify,safe,gguf}.txt examples/checks.json
 ```
 
 Each document is a single unframed prompt. These are small, code-heavy

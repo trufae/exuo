@@ -1,0 +1,24 @@
+{
+  "original": {
+    "prompt_tokens": 126,
+    "prompt_ms": 623.26,
+    "median_prompt_ms": 38.29,
+    "wall_ms": 9698.53,
+    "predicted_tokens": 810,
+    "predicted_ms": 9042.14,
+    "tokens_per_second": 89.58
+  },
+  "compact": {
+    "prompt_tokens": 126,
+    "prompt_ms": 583.24,
+    "median_prompt_ms": 36.03,
+    "wall_ms": 9112.95,
+    "predicted_tokens": 810,
+    "predicted_ms": 8499.11,
+    "tokens_per_second": 95.3
+  },
+  "requests": 15,
+  "identical_token_sequences": 15,
+  "identical_text": 15,
+  "different_prompts": []
+}

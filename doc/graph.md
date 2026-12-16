@@ -7,6 +7,8 @@ checkpoint and overlays the [224-expert plan](experts.md). There are
 across the 3,394 sampled positions. Shared experts always run separately
 and do not appear in the graph.
 
+[![Expert routing preview](graph-preview.png)](expert-graph.html)
+
 ### How to explore
 
 1. Start at layer 26, expert 193. Its strongest sample was Chinese
