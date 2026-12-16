@@ -5,20 +5,69 @@ and code. It removes selected tokens **and their input and output rows**, includ
 per-token auxiliary embeddings and quantization data. The default keeps every
 ASCII merge, so rare identifiers like `JET` survive.
 
-On Thor, Gemma 4 E2B Q4_K_M lost **657 MiB** of tensor data and decoded
-**6.6–7.0% faster** on five short prompts. Qwen4-35B-A3B NVFP4 saved **843 MiB**
-with the Thor filter, about **1.9%** of its tensor data. Savings depend on the
-size of the vocabulary tables relative to the rest of the model.
-[Measurements and reproduction](#measurements-on-thor)
+On NVIDIA Thor, the [English, Spanish and code profile](doc/vocabulary.md)
+cut Gemma 4 E2B GGUF tensor bytes by **24.10%** (710.52 MiB) and improved
+short-prompt decode speed by **6.4–7.6%**. With Q8 KV cache, it served
+**twice as many concurrent requests** within the original buffer budget.
 
-[Explore the expert graph](doc/expert-graph.html) in a browser or [read the findings](doc/graph.md).
+[Quick start](#quick-start) · [Coding benchmarks](doc/coding.md) · [Expert graph](#expert-routing) · [FAQ](doc/faq.md) · [All measurements](#measurements-on-thor)
 
-## Choosing what to remove
+## Memory and context capacity
 
-- [Answers to ten deployment questions](doc/faq.md) cover memory, speed, quality and compatibility.
-- [Coding and parallel requests](doc/coding.md) compares vocabulary budgets, F16 and Q8 caches, concurrent slots, longer inputs and exact coding answers.
-- [English, Spanish and code](doc/vocabulary.md) saved 710.52 MiB on the Gemma GGUF and [preserved 16/16 target answers](doc/quality.md) in a small comparison. Seven optional media markers were worth only 41,328 bytes on MLX. Removing unused audio and vision modules saved another 902.53 MiB on disk.
-- [Expert routing](doc/routing.md) measures which experts handle particular tokens in context. [Physical pruning](doc/experts.md) reduced Qwen4 load memory by 2.08 GiB but lost two exact answers. Both expert experiments are opt-in and independent of vocabulary conversion.
+[![Gemma 4 buffer allocations fell 19.10% with the compact vocabulary and 23.59% with Q8 cache at four 32K slots.](doc/capacity.svg)](doc/coding.md)
+
+The original reserved four 32K slots with F16 cache. At that same capacity,
+the smaller vocabulary saved **19.10%** of total buffers. Switching both
+keys and values to Q8 reduced the KV portion by **46.87%**. A larger
+compute buffer brought the combined saving to **23.59%**. These figures
+sum llama.cpp's reported allocations. Peak physical RAM can differ.
+
+We also tested [retrieval from long Python files](doc/coding.md#retrieval-from-long-inputs)
+with a different build tag in each request.
+
+| Concurrent requests | Input per request | Correct tags | Buffer reduction vs. original |
+|---|---:|---:|---:|
+| Original · 4 × 32K | ~27,660 tokens | 4/4 | Baseline |
+| Compact + Q8 · **8 × 32K** | ~27,660 tokens | **8/8** | **7.06%** |
+| Compact + Q8 · **4 × 64K** | ~53,000 tokens | **4/4** | **6.20%** |
+
+## Decode speed and answer quality
+
+[![Two Gemma 4 runs showed 6.4% and 7.6% faster decode and 6.0% and 6.8% less wall time.](doc/performance.svg)](doc/vocabulary.md#short-prompt-speed)
+
+The [two short-prompt runs](doc/vocabulary.md#short-prompt-speed) isolated
+the vocabulary change. Each used five prompts three times, with identical
+generated text and mapped tokens in all 15 comparisons. The speed tests
+excluded model loading and warm-up.
+
+On the [separate coding checks](doc/coding.md#smaller-coding-vocabularies)
+at four 32K slots with F16 cache, the original scored **14/16** and the
+compact model **13/16**. The most aggressive cutoff saved **49.74%** of
+tensor bytes and scored **10/16**. [Chinese translation also suffered](doc/quality.md)
+even though the model could still copy Chinese text.
+
+## Expert routing
+
+[![Qwen4 expert graph showing layer 26 expert 193, frequently co-selected experts and selection rates by language.](doc/graph-preview.png)](doc/graph.md)
+
+[Download the interactive graph](doc/expert-graph.html?raw=true) and open it
+locally to explore **10,240 routed experts** across 40 layers. Select a
+language, Python or math to see which experts appear together. Layer 26
+expert 193 appeared at 232 of 242 sampled Chinese positions and none of
+639 English and Spanish positions. [Routing counts](doc/routing.md)
+describe these inputs. They cannot reveal the training mix.
+
+## Other memory savings
+
+| Experiment | Memory or storage change | Performance and quality |
+|---|---|---|
+| [Qwen4 NVFP4 · remove 1,280 experts](doc/experts.md#physical-pruning-trial) | **5.23% less** model load memory, 39.77 → 37.69 GiB | Decode rose 1.7% in one trial, too small to establish a gain. Exact answers fell from 14/16 to 12/16. |
+| [Qwen4 NVFP4 · trim vocabulary](#qwen4-offline-export) | **2.06% less** model load memory, 39.77 → 38.95 GiB | Thinking off stayed at 10/16 on the historical suite. Speed remains unverified. |
+| [Gemma 4 MLX · text only and compact vocabulary](doc/vocabulary.md#gemma-4-text-only-mlx-export) | **44.30% fewer** tensor bytes, **24.05% less** active memory after loading | Retained logits matched on a test prompt. Tested on Linux CPU. Mac GPU performance remains unmeasured. |
+
+Rebuild the two benchmark charts from the [saved reports](results/) with
+`python doc/charts.py`. The [graph guide](doc/graph.md) explains how to
+capture another expert trace.
 
 ## Quick start
 
@@ -36,6 +85,10 @@ python shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf
 # A GGUF input produces a new directory containing model.gguf and decn.json.
 python shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small
 python verify.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small --full
+
+# Reproduce the compact vocabulary in the charts above.
+python shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-code \
+    --profile ascii --keep-chars examples/es-code.txt
 
 # For Hugging Face or MLX-LM, pass the directory containing config.json.
 python shrink.py /models/gemma-4-e2b-it-4bit /models/gemma-mlx-small
@@ -222,6 +275,11 @@ hash multipliers and synthetic bucket sizes matched all 16 n-gram indices
 at 1,485 positions across batches of 1, 2, 4 and 8.
 
 ### GGUF decode and chat
+
+These runs used the default Latin profile, which saved **22.28%** of
+tensor bytes and raised decode speed by **6.6–7.0%**. The
+[charts above](#decode-speed-and-answer-quality) use the separate
+ASCII profile with `examples/es-code.txt`.
 
 ```sh
 python bench_gguf.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small
