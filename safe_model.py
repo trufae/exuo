@@ -87,7 +87,7 @@ def tensors(info):
     )
 
 
-def write_shard(plan, source, out, *, renames=None, row_counts=None):
+def write_shard(plan, source, out, *, renames=None, row_counts=None, expand=None):
     info, base = header(source)
     renames = renames or {}
     if plan.changed.keys().isdisjoint(info) and renames.keys().isdisjoint(info):
@@ -102,7 +102,6 @@ def write_shard(plan, source, out, *, renames=None, row_counts=None):
             continue
         if target in result:
             raise ValueError(f"duplicate output tensor {target}")
-        result[target] = spec
         start, stop = spec["data_offsets"]
         ranges.append((name, base + start, stop - start))
         length = stop - start
@@ -110,8 +109,13 @@ def write_shard(plan, source, out, *, renames=None, row_counts=None):
             rows = row_counts[name] if row_counts is not None else plan.size
             spec["shape"][0] = rows
             length = plan.changed[name] * rows
-        spec["data_offsets"] = [offset, offset + length]
-        offset += length
+        layout = expand(target, spec) if expand else None
+        for key, entry, size in layout or [(target, spec, length)]:
+            if key in result:
+                raise ValueError(f"duplicate output tensor {key}")
+            result[key] = entry
+            entry["data_offsets"] = [offset, offset + size]
+            offset += size
     if not ranges:
         return
     raw = json.dumps(result, separators=(",", ":"), ensure_ascii=False).encode()

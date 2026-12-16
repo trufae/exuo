@@ -1,6 +1,7 @@
 """Export a Latin Qwen4 NVFP4 target and matching DFlash2 draft in one pass."""
 
 import argparse
+import json
 import os
 from dataclasses import replace
 from hashlib import sha256
@@ -8,6 +9,8 @@ from pathlib import Path
 import tempfile
 
 import numpy as np
+
+import ple_nvfp4 as ple
 
 from compare_routes import counts_for
 from experts import ExpertPlan, EXPERT, ROUTER
@@ -20,8 +23,8 @@ CODEBOOKS = {
 OMIT = ("mtp.", "model.visual.", "model.audio.", "model.audio_tower.")
 
 
-def survivors(trace, layers, count, k):
-    """Keep the original order, including unobserved experts and exact 80% ties."""
+def survivors(trace, layers, count, k, threshold=80):
+    """Keep the original order, including unobserved experts and cutoff ties."""
     if any(
         type(row["positions"]) is not int
         or type(row["matching"]) is not int
@@ -40,11 +43,14 @@ def survivors(trace, layers, count, k):
             counts_for(sample, "qwen4_moe", layers, count, k).astype(np.int64)
         )
     excluded, retained = groups
-    drop = excluded > 4 * retained
+    if type(threshold) is not int or not 0 <= threshold <= 100:
+        raise ValueError("threshold must be an integer from 0 to 100")
+    drop = 100 * excluded > threshold * (excluded + retained)
     ids = [np.flatnonzero(~row).tolist() for row in drop]
     if min(map(len, ids)) < k:
         raise ValueError("too few surviving experts for top-k")
     return ids, {
+        "threshold_percent": threshold,
         "removed": int(drop.sum()),
         "removed_under_five_observations": int(
             (drop & (excluded + retained < 5)).sum()
@@ -72,7 +78,8 @@ def remap(name, lookup):
 class Rows:
     """The target head, draft codebooks and each router have different axes."""
 
-    def __init__(self, selection, original_rows, ids, gates, words):
+    def __init__(self, selection, original_rows, ids, gates, words, fp4=False):
+        self.fp4 = fp4
         self.vocab = Plan(selection, original_rows, "safetensors")
         self.vocab.changed = words
         self.gates = gates
@@ -85,7 +92,13 @@ class Rows:
         return self.ids[int(ROUTER.fullmatch(name)[1])]
 
     def copy(self, src, dest, name, offset, nbytes):
-        if name in self.gates:
+        if self.fp4 and ple.SHARD.fullmatch(name):
+            src.seek(offset)
+            ple.write(src, dest, nbytes)
+        elif self.fp4 and name == ple.GLOBAL:
+            src.seek(offset)
+            dest.write(ple.global_scale(src.read(nbytes)))
+        elif name in self.gates:
             width = self.gates[name]
             src.seek(offset)
             data = src.read(nbytes)
@@ -123,11 +136,13 @@ def write_draft(source, dest, config, selection, original_rows):
     write_shard(rows, path, dest / path.name, row_counts=rows.lengths)
 
 
-def build(source, draft, trace, dest):
+def build(source, draft, trace, dest, threshold=80, fp4=False):
     inventory = ExpertPlan(source)
     if trace["revision"] != source.name:
         raise ValueError("route trace does not match target revision")
-    ids, stats = survivors(trace, inventory.layers, inventory.count, inventory.k)
+    ids, stats = survivors(
+        trace, inventory.layers, inventory.count, inventory.k, threshold
+    )
     lookup = [{old: new for new, old in enumerate(layer)} for layer in ids]
     target = dest / "target"
     target.mkdir()
@@ -159,6 +174,20 @@ def build(source, draft, trace, dest):
     if "vocab_size" in config:
         config["vocab_size"] = size
     config["language_model_only"] = True
+    if fp4:
+        shards = {
+            int(m[1]) for name in inventory.index if (m := ple.SHARD.fullmatch(name))
+        }
+        if ple.GLOBAL not in inventory.index or shards != set(
+            range(text["split_ngram_parts"])
+        ):
+            raise ValueError("missing PLE rows or global scale")
+        ple.update_config(config)
+        hf = target / "hf_quant_config.json"
+        if hf.exists():
+            meta = read_json(hf)
+            ple.update_config(meta)
+            write_json(hf, meta)
     write_json(target / "config.json", config)
     write_json(
         target / "decn.json",
@@ -173,18 +202,30 @@ def build(source, draft, trace, dest):
     )
     write_draft(draft, dest / "draft", draft_config, selected, plan.rows)
 
-    rows = Rows(selected, plan.rows, ids, inventory.changed, plan.changed)
+    rows = Rows(selected, plan.rows, ids, inventory.changed, plan.changed, fp4)
     renamed = {name: remap(name, lookup) for name in inventory.index}
     index = {
         new: inventory.index[name] for name, new in renamed.items() if new is not None
     }
     if len(index) != sum(n is not None for n in renamed.values()):
         raise ValueError("duplicate compact tensor")
+
+    def expand(name, spec):
+        if fp4 and ple.SHARD.fullmatch(name):
+            index[name + "_scale"] = index[name]
+            return ple.layouts(name, spec)
+        return None
+
+    if fp4:
+        renamed[ple.GLOBAL] = ple.GLOBAL + "_2"
+        index[ple.GLOBAL + "_2"] = index.pop(ple.GLOBAL)
     total = 0
     for path in inventory.shards:
         out = target / path.name
         print("Exporting", path.name, flush=True)
-        write_shard(rows, path, out, renames=renamed, row_counts=rows.lengths)
+        write_shard(
+            rows, path, out, renames=renamed, row_counts=rows.lengths, expand=expand
+        )
         if out.exists():
             # Bound dirty pages on unified-memory machines before launching vLLM.
             with out.open("rb") as f:
@@ -205,6 +246,7 @@ def build(source, draft, trace, dest):
         ),
     )
     return dict(
+        ple_dtype="nvfp4" if fp4 else "fp8",
         target_revision=source.name,
         draft_revision=draft.name,
         original_rows=plan.rows,
@@ -219,14 +261,43 @@ def build(source, draft, trace, dest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("source", "draft", "trace", "output"):
-        parser.add_argument(key, type=Path)
+    paths = ("source", "draft", "trace", "output")
+    for key in paths:
+        parser.add_argument(key, type=Path, nargs="?")
+    parser.add_argument(
+        "--plan",
+        type=Path,
+        metavar="TRACE",
+        help="print cutoff statistics without any checkpoints or GPU",
+    )
     parser.add_argument(
         "--verify",
         action="store_true",
         help="compare every retained tensor before publishing",
     )
+    parser.add_argument(
+        "--threshold",
+        type=int,
+        default=80,
+        help="remove experts strictly above this percent (0..100), default 80",
+    )
+    parser.add_argument(
+        "--ple-nvfp4",
+        action="store_true",
+        help="lossy E2M1 compression of the FP8 n-gram table",
+    )
     args = parser.parse_args()
+    if not 0 <= args.threshold <= 100:
+        parser.error("--threshold must be an integer from 0 to 100")
+    if args.plan:
+        if any(getattr(args, key) for key in paths) or args.verify or args.ple_nvfp4:
+            parser.error("--plan accepts a trace and --threshold only")
+        data = read_json(args.plan)
+        ids, stats = survivors(data, 40, 256, 8, args.threshold)
+        print(json.dumps(dict(**stats, kept_by_layer=list(map(len, ids))), indent=2))
+        return
+    if not all(getattr(args, key) for key in paths):
+        parser.error("expected SOURCE DRAFT TRACE OUTPUT or --plan TRACE")
     out = args.output
     if (
         out.exists()
@@ -240,7 +311,14 @@ def main():
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".qwen4-") as tmp:
         stage = Path(tmp) / "bundle"
         stage.mkdir()
-        report = build(args.source, args.draft, read_json(args.trace), stage)
+        report = build(
+            args.source,
+            args.draft,
+            read_json(args.trace),
+            stage,
+            args.threshold,
+            args.ple_nvfp4,
+        )
         report["trace_sha256"] = sha256(args.trace.read_bytes()).hexdigest()
         write_json(stage / "exuo.json", report)
         if args.verify:

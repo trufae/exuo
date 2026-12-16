@@ -161,6 +161,17 @@ python qwen4_export.py --verify "$q" "$draft" routes.json "$out"
 python verify_qwen4.py "$q" "$draft" routes.json "$out"
 ```
 
+See the [command-line guide](../CLI.md) for a complete session. Preview
+the selection with `python qwen4_export.py --plan routes.json --threshold 85`.
+Pass the same cutoff when exporting. The optional `--ple-nvfp4` flag packs
+the original 20.48 GB FP8 n-gram table into 11.52 GB of E2M1 values and
+E4M3 scales. Each 16-value block uses its original absolute maximum as
+an FP8 scale. Dividing the global FP32 scale by six makes the largest
+E2M1 magnitude, six, represent that maximum. Two values share each byte
+with the even index in the low nibble. Requantization changes values.
+The verifier recomputes and compares packed bytes and scales for every
+block in addition to checking all unchanged tensors and selected rows.
+
 The first command verifies before publishing. The second repeats the same
 check on an existing export. It compares all retained tensor bytes,
 including both draft codebooks, the mask embedding, router rows, expert
@@ -181,7 +192,10 @@ Each row must sum to the group's position count times the number of
 experts per token. For a given layer and expert, remove it when
 `excluded > 4 * retained`. This is a strict share above 80% of that
 expert's selections. Exact ties and unused experts stay. Each document
-contributes its raw number of positions. Changing sample proportions
+contributes its raw number of positions. For a different integer cutoff
+P between 0 and 100 the test is
+`100 * excluded > P * (excluded + retained)`. A 100% cutoff preserves
+all experts. Changing sample proportions
 changes the selection. Inspect the low-observation count in `exuo.json`
 and check held-out tasks before relying on the result.
 

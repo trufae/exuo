@@ -7,17 +7,57 @@ from pathlib import Path
 import numpy as np
 from tokenizers import Tokenizer
 
+import ple_nvfp4 as ple
 from experts import EXPERT, ROUTER
 from qwen4_export import CODEBOOKS, OMIT, survivors
 from verify import safetensors
 from weights import read_json
 
 
-def compare(original, compact, vocab, experts=None):
+def verify_ple(old, new):
+    global_name = ple.GLOBAL + "_2"
+    shape, dtype, scale = new.pop(global_name)
+    old_shape, old_dtype, raw = old.pop(ple.GLOBAL)
+    if (
+        (shape, dtype) != ([1], "F32")
+        or (old_shape, old_dtype) != (shape, dtype)
+        or not np.array_equal(scale, ple.global_scale(raw).view(np.uint8))
+    ):
+        raise ValueError("invalid PLE global scale")
+    total = scale.size
+    for name in list(old):
+        if not ple.SHARD.fullmatch(name):
+            continue
+        shape, dtype, raw = old.pop(name)
+        layouts = ple.layouts(name, dict(shape=shape, dtype=dtype))
+        for key, spec, length in layouts:
+            actual_shape, actual_dtype, data = new[key]
+            if (
+                actual_shape != spec["shape"]
+                or actual_dtype != spec["dtype"]
+                or data.size != length
+            ):
+                raise ValueError(f"invalid packed layout for {key}")
+        codes, scales = new.pop(name)[2], new.pop(name + "_scale")[2]
+        offset = 0
+        for packed, blocks in ple.chunks(raw):
+            end = offset + len(blocks)
+            if not np.array_equal(
+                codes[8 * offset : 8 * end], packed
+            ) or not np.array_equal(scales[offset:end], blocks):
+                raise ValueError(f"incorrect PLE block in {name}")
+            offset = end
+        total += codes.size + scales.size
+    return total
+
+
+def compare(original, compact, vocab, experts=None, fp4=False):
     old = dict(safetensors(original))
     used = set()
-    total = 0
-    for name, (shape, dtype, raw) in safetensors(compact):
+    new = dict(safetensors(compact))
+    total = verify_ple(old, new) if fp4 else 0
+    count = len(new)
+    for name, (shape, dtype, raw) in new.items():
         source = name
         rows = None
         if experts is not None and (match := EXPERT.fullmatch(name)):
@@ -60,8 +100,38 @@ def compare(original, compact, vocab, experts=None):
             ]:
                 continue
         raise ValueError(f"missing retained tensor {name}")
-    print(f"Verified {len(used)} tensors, {total} bytes in {compact.name}", flush=True)
+    print(
+        f"Verified {count} unmodified/remapped tensors plus packed PLE, {total} bytes in {compact.name}"
+        if fp4
+        else f"Verified {len(used)} tensors, {total} bytes in {compact.name}",
+        flush=True,
+    )
     return total
+
+
+def check_special_ids(source, target, vocab):
+    """Check ID-valued fields independently of tokenizer metadata."""
+    for filename in ("config.json", "generation_config.json"):
+        if not (source / filename).is_file():
+            continue
+        old, new = (read_json(root / filename) for root in (source, target))
+        for section in (None, "text_config"):
+            before = old if section is None else old.get(section, {})
+            after = new if section is None else new.get(section, {})
+            for key, value in before.items():
+                if not key.endswith(("_token_id", "_token_ids")) or value is None:
+                    continue
+                actual = after.get(key)
+                if isinstance(value, int):
+                    value, actual = [value], [actual]
+                if (
+                    not isinstance(actual, list)
+                    or not all(
+                        type(i) is int and 0 <= i < len(vocab) - 1 for i in actual
+                    )
+                    or [vocab[i] for i in actual] != value
+                ):
+                    raise ValueError(f"{filename} {key} mapping mismatch")
 
 
 def verify(source, draft, trace, bundle):
@@ -79,6 +149,7 @@ def verify(source, draft, trace, bundle):
         text["num_hidden_layers"],
         text["num_experts"],
         text["num_experts_per_tok"],
+        report.get("threshold_percent", 80),
     )
     if ids != read_json(target / "experts.json")["new_to_old"]:
         raise ValueError("expert selection differs from trace")
@@ -115,15 +186,24 @@ def verify(source, draft, trace, bundle):
     if (
         vocab != sorted(set(vocab))
         or new_mask != after.get_vocab_size()
+        or new_mask != report["mask_id"]
         or len(vocab) != new_mask + 1
         or vocab[new_mask] != mask
     ):
         raise ValueError("invalid reserved DFlash2 mask or ID map")
+    check_special_ids(source, target, vocab)
     for token, i in after.get_vocab().items():
         if before.token_to_id(token) != vocab[i]:
             raise ValueError(f"tokenizer mismatch at {i}")
     compare(draft, bundle / "draft", vocab)
-    if compare(source, target, vocab, ids) != report["compact_tensor_bytes"]:
+    fp4 = report.get("ple_dtype", "fp8") == "nvfp4"
+    if fp4:
+        quant = compact["quantization_config"]["quantized_layers"][ple.PREFIX]
+        if quant.get("quant_algo") != "NVFP4" or quant.get("group_size") != 16:
+            raise ValueError("invalid PLE quantization metadata")
+    if fp4 != (reduced.get("ple_embedding_dtype") == "nvfp4"):
+        raise ValueError("mismatched PLE configuration")
+    if compare(source, target, vocab, ids, fp4) != report["compact_tensor_bytes"]:
         raise ValueError("unexpected target byte count")
 
 

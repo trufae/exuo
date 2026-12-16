@@ -10,7 +10,7 @@ cut Gemma 4 E2B GGUF tensor bytes by **24.10%** (710.52 MiB) and improved
 short-prompt decode speed by **6.4–7.6%**. With Q8 KV cache, it served
 **twice as many concurrent requests** within the original buffer budget.
 
-[Quick start](#quick-start) · [Coding benchmarks](doc/coding.md) · [3D expert network](#expert-routing) · [FAQ](doc/faq.md) · [All measurements](#measurements-on-thor)
+[CLI guide and Qwen4 commands](CLI.md) · [Quick start](#quick-start) · [Coding benchmarks](doc/coding.md) · [3D expert network](#expert-routing) · [FAQ](doc/faq.md) · [All measurements](#measurements-on-thor)
 
 ## Memory and context capacity
 

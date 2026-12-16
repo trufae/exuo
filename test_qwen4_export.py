@@ -3,6 +3,9 @@
 from hashlib import sha256
 import unittest
 
+import numpy as np
+import ple_nvfp4 as ple
+
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers
 
 from qwen4_export import build, CODEBOOKS, survivors
@@ -39,7 +42,41 @@ class Export(unittest.TestCase):
         trace["excluded"][0] = trace["retained"][0] = [10, 10, 0, 0]
         self.assertEqual(survivors(trace, 2, 4, 2)[0][0], list(range(4)))
 
+    def test_threshold(self):
+        for limit in (-1, 101, 80.5, True):
+            with self.assertRaisesRegex(ValueError, "threshold"):
+                survivors(sample(), 2, 4, 2, limit)
+        self.assertEqual(survivors(sample(), 2, 4, 2, 79)[1]["removed"], 4)
+        self.assertEqual(survivors(sample(), 2, 4, 2, 95)[1]["removed"], 2)
+        self.assertEqual(survivors(sample(), 2, 4, 2, 100)[1]["removed"], 0)
+        with self.assertRaisesRegex(ValueError, "too few"):
+            survivors(sample(), 2, 4, 2, 0)
+
+    def test_nvfp4_layout_and_rounding(self):
+        # E4M3 bytes for 0, .5, 1, 1.5, 2, 3, 4 and 6.
+        values = np.array([0, 48, 56, 60, 64, 68, 72, 76], dtype=np.uint8)
+        block = np.concatenate((values, values | 128))
+        packed, scales = ple.pack(block)
+        self.assertEqual(scales.tolist(), [76])
+        self.assertEqual(
+            packed.tolist(), [0x10, 0x32, 0x54, 0x76, 0x98, 0xBA, 0xDC, 0xFE]
+        )
+        self.assertEqual(float(ple.global_scale(np.array([3], dtype="<f4"))[0]), 0.5)
+        self.assertEqual(ple.e4m3()[1], 2**-9)
+        self.assertEqual(ple.e4m3()[126], 448)
+        self.assertFalse(ple.pack(bytes(16))[0].any())
+        with self.assertRaisesRegex(ValueError, "NaN"):
+            ple.pack(bytes([255] * 16))
+        with self.assertRaisesRegex(ValueError, "scale"):
+            ple.global_scale(bytes(4))
+
     def test_combined_export(self):
+        self.combined()
+
+    def test_requantized_export(self):
+        self.combined(fp4=True, threshold=95)
+
+    def combined(self, fp4=False, threshold=80):
         fixture = test_experts.Prune()
         self.addCleanup(fixture.doCleanups)
         fixture.setUp()
@@ -59,6 +96,11 @@ class Export(unittest.TestCase):
             eos_token_id=mask - 1,
             tie_word_embeddings=False,
         )
+        if fp4:
+            config["text_config"]["split_ngram_parts"] = 1
+            config["quantization_config"] = {
+                "quantized_layers": {ple.PREFIX: {"quant_algo": "FP8"}}
+            }
         write_json(source / "config.json", config)
         index = read_json(source / INDEX)
         extra = {
@@ -66,6 +108,10 @@ class Export(unittest.TestCase):
             "model.language_model.embed_tokens.weight": ("BF16", [rows, 32], 0),
             "model.visual.encoder.weight": ("BF16", [8, 8], 7),
         }
+        table = ple.PREFIX + ".shard_0.weight"
+        if fp4:
+            extra[table] = ("F8_E4M3", [5, 128], 56)
+            extra[ple.GLOBAL] = ("F32", [1], 60)
         name = "model-3.safetensors"
         index["weight_map"].update(dict.fromkeys(extra, name))
         write_json(source / INDEX, index)
@@ -94,18 +140,29 @@ class Export(unittest.TestCase):
         trace = source.parent / "trace.json"
         write_json(trace, sample())
         out.mkdir()
-        report = build(source, draft, sample(), out)
+        report = build(source, draft, sample(), out, threshold, fp4)
         write_json(
             out / "exuo.json",
             dict(report, trace_sha256=sha256(trace.read_bytes()).hexdigest()),
         )
-        self.assertEqual(report["expert_counts"], [3, 2])
+        self.assertEqual(report["expert_counts"], [4, 2] if fp4 else [3, 2])
         graph = read_json(out / "target/experts.json")
         self.assertEqual(graph["layers"], 2)
         self.assertEqual(graph["experts_per_layer"], 4)
         self.assertEqual(graph["experts_per_token"], 2)
         self.assertLess(report["mask_id"], mask)
         verify(source, draft, trace, out)
+        if fp4:
+            path = out / "target" / name
+            info, start = header(path)
+            self.assertEqual(info[table]["shape"], [5, 64])
+            self.assertEqual(info[table + "_scale"]["shape"], [5, 8])
+            with path.open("r+b") as f:
+                f.seek(start + info[table + "_scale"]["data_offsets"][0])
+                f.write(bytes([0]))
+            with self.assertRaisesRegex(ValueError, "incorrect PLE block"):
+                verify(source, draft, trace, out)
+            return
         path = out / "draft/model.safetensors"
         with path.open("r+b") as f:
             f.seek(-1, 2)
