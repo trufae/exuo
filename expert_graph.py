@@ -37,9 +37,19 @@ def encode_sample(label, doc, script, tokenizer, fetch, dimensions):
     }
 
 
-def render(data, output):
+def observations(path):
+    """Read an existing offline trace without executing the page."""
+    html = path.read_text(encoding="utf-8")
+    _, marker, after = html.partition(START)
+    if not marker:
+        raise ValueError("expected an expert graph with embedded observations")
+    return json.loads(after.split("</script>", 1)[0])
+
+
+def render(data, output, view="2d"):
     # The published graph doubles as the template so a copied page works offline.
-    html = (ROOT / "doc/expert-graph.html").read_text(encoding="utf-8")
+    template = {"2d": "expert-graph.html", "3d": "expert-graph-3d.html"}[view]
+    html = (ROOT / "doc" / template).read_text(encoding="utf-8")
     before, after = html.split(START)
     _, end = after.split("</script>", 1)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace(
@@ -52,6 +62,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--view", choices=("2d", "3d"), default="2d")
+    parser.add_argument(
+        "--from-graph",
+        action="store_true",
+        help="reuse the trace in a previously exported HTML file, without a server",
+    )
     parser.add_argument("--model", default="qwen4")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument(
@@ -63,6 +79,11 @@ def main():
         help="experts.json from a separate pruning experiment",
     )
     args = parser.parse_args()
+    if args.from_graph:
+        if args.pruning_map:
+            parser.error("--from-graph uses the original graph's pruning map")
+        render(observations(args.source), args.output, args.view)
+        return
     config = read_json(args.source / "config.json")
     text = config.get("text_config", config)
     layers, experts, k = (
@@ -106,7 +127,7 @@ def main():
         data["samples"].append(sample)
     if not data["samples"]:
         parser.error("supply at least one sample")
-    render(data, args.output)
+    render(data, args.output, args.view)
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 from tokenizers import Tokenizer, models, pre_tokenizers
 
-from expert_graph import ROOT, START, encode_sample, render
+from expert_graph import ROOT, START, encode_sample, observations, render
 from routes import histogram
 
 
@@ -38,6 +38,7 @@ class Graph(unittest.TestCase):
 
     def test_published_graph(self):
         data = payload(ROOT / "doc/expert-graph.html")
+        self.assertEqual(observations(ROOT / "doc/expert-graph-3d.html"), data)
         dims = (data["layers"], data["experts"], data["k"])
         self.assertEqual(dims, (40, 256, 8))
         total = both = 0
@@ -56,3 +57,19 @@ class Graph(unittest.TestCase):
         self.assertEqual(total, 3394)
         self.assertEqual(both, 211)
         self.assertNotIn(193, data["survivors"][26])
+
+    def test_convert_graph_offline(self):
+        data = {"model": "a</script>b", "samples": [{"name": "中文"}]}
+        with tempfile.TemporaryDirectory() as tmp:
+            two = Path(tmp) / "two.html"
+            three = Path(tmp) / "three.html"
+            render(data, two)
+            render(observations(two), three, "3d")
+            page = three.read_text(encoding="utf-8")
+            self.assertEqual(payload(three), data)
+            self.assertNotIn(data["model"], page)
+            self.assertIn('id="canvas"', page)
+            self.assertNotIn("<script src=", page)
+            three.write_text("<html></html>", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "embedded observations"):
+                observations(three)
