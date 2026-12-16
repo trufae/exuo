@@ -225,7 +225,9 @@ $('statExperts').textContent=number(N);
 $('model').textContent=data.model;
 $('layer').max=L-1;
 $('expert').max=E-1;
-
+</script>
+<script id="pair-math">
+'use strict';
 // Each row is a token position. Invert it so counting for an expert only
 // visits positions that actually routed to that expert.
 function indexRows(rows,n){
@@ -295,10 +297,13 @@ function calculate({rows,n,scope,min,phi,groups}){
   return {edges,bundled:true,pairs};
 }
 
+</script>
+<script>
+'use strict';
 // No network requests or external worker file, even when opened via file://.
 const workerCode='const L='+L+', E='+E+', K='+K+', stride='+stride+', groupCount='+groupCount+';\n'+
-  [indexRows,together,correlation,calculate].join('\n')+
-  '\nonmessage=event=>{const output=calculate(event.data);postMessage(output,[output.edges.buffer])}';
+  $('pair-math').textContent+
+  '\nself.onmessage=event=>{const output=calculate(event.data);postMessage(output,[output.edges.buffer])}';
 const workerUrl=URL.createObjectURL(new Blob([workerCode],{type:'text/javascript'}));
 let work, pending, result, config, rows, offsets, hits, size;
 let selected=L>26 && E>193 ? 26*E+193 : visits.reduce((a,v,i)=>v>visits[a]?i:a,0);
