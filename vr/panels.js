@@ -79,7 +79,7 @@ export class Panel {
   }
 }
 
-export function panels(parent, t) {
+export function panels(parent, t, view) {
   const left = new Panel(parent, 462, 892, -0.62, -0.09, -0.79, 0.65, 0, (p) => {
     p.text('EXUO   /   SAMPLES', 25, 44, 31, mint);
     ['All samples', ...t.samples.map((s) => s.name)].forEach((name, i) => {
@@ -88,7 +88,8 @@ export function panels(parent, t) {
     });
     p.button('edges', 0, 'Connections', 22, 616, 204, 62, t.edges);
     p.button('path', 0, 'Token path', 236, 616, 204, 62, t.path);
-    p.button('solo', 0, 'Single layer', 22, 690, 418, 62, t.solo);
+    p.button('galaxy', 0, 'Galaxy', 22, 690, 204, 62, t.galaxy);
+    p.button('solo', 0, 'Single layer', 236, 690, 204, 62, t.solo);
     p.button('reset', 0, 'Recenter', 22, 797, 204, 66);
     p.button('exit', 0, 'Exit VR', 236, 797, 204, 66);
   });
@@ -140,7 +141,8 @@ export function panels(parent, t) {
       const l = Math.min(39, i * 5);
       p.button('layer', l, pad(l), 23 + i * 87, 101, 79, 56, t.layer === l);
     }
-    p.text('Pinch + lift to step    ·    Two pinches to move, twist and zoom', 411, 193, 25, pale, 'center');
+    if (t.galaxy) p.button('watch', 0, 'Watch galaxy   ·   Hide panels', 120, 166, 582, 54, false, mint);
+    else p.text('Pinch + lift to step    ·    Two pinches to move, twist and zoom', 411, 193, 25, pale, 'center');
   });
   const bottom = new Panel(parent, 1240, 250, 0, -0.624, -0.88, 0, -0.61, (p) => {
     p.text(
@@ -163,5 +165,9 @@ export function panels(parent, t) {
       p.button('expert', id, 'E' + (id % t.width), 20 + i * 151, 166, 141, 64, t.id === id),
     );
   });
-  return [left, right, top, bottom];
+  const compact = new Panel(parent, 630, 106, 0, -0.75, -0.91, 0, -0.69, (p) => {
+    p.button('spin', 0, view.spin ? 'Pause spin' : 'Resume spin', 15, 15, 294, 76, view.spin);
+    p.button('watch', 0, 'Show panels', 320, 15, 294, 76);
+  });
+  return { full: [left, right, top, bottom], compact: [compact] };
 }

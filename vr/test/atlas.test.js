@@ -107,3 +107,44 @@ test('two pinches translate, rotate and scale without a release click', () => {
     ]),
   );
 });
+
+test('galaxy contains the full trace and keeps its orbits fixed as focus changes', () => {
+  const t = trace();
+  const g = new Graph(new T.Scene(), t);
+  assert.equal(g.visible.size, 10240);
+  assert.equal(g.points.geometry.attributes.position.count, t.count);
+  const orbitCounts = new Uint16Array(t.layers);
+  for (const [id, { p }] of g.visible) {
+    const layer = Math.floor(id / t.width);
+    assert.equal(Math.floor((p.x ** 2 + p.z ** 2) * t.layers), layer);
+    orbitCounts[layer]++;
+  }
+  assert.ok(orbitCounts.every((n) => n === 256));
+  const position = g.visible.get(0).p.clone();
+  for (const layer of [0, 39]) {
+    t.action('layer', layer);
+    g.rebuild();
+    assert.equal(g.visible.size, t.count);
+    assert.equal(g.content.position.y, 0);
+    assert.deepEqual(g.visible.get(0).p, position);
+    assert.equal(g.points.geometry.attributes.kind.array.filter((k) => k > 0).length, 320);
+    assert.equal(g.paths.length, 14);
+  }
+  t.action('filter', 0);
+  g.rebuild();
+  assert.equal(g.points.geometry.attributes.position.count, t.count);
+  assert.ok(g.visible.size < t.count);
+  const id = t.id;
+  for (const [key, count] of [
+    ['galaxy', 768],
+    ['solo', 256],
+    ['galaxy', 10240],
+  ]) {
+    t.action(key);
+    g.rebuild();
+    assert.equal(g.points.geometry.attributes.position.count, count);
+    assert.equal(t.id, id);
+    assert.ok(g.visible.has(id));
+    assert.ok(!t.solo || !t.galaxy);
+  }
+});

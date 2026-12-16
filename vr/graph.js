@@ -4,6 +4,22 @@ import { colors, clamp } from './trace.js';
 const V = T.Vector3,
   TAU = 2 * Math.PI;
 const step = 0.325;
+// Equal area per layer spreads out the crowded inner orbits.
+const radiusAt = (layer, count) => Math.sqrt((layer + 1) / count);
+
+function galaxyPosition(t, id) {
+  const layer = Math.floor(id / t.width);
+  const orbit = radiusAt(layer, t.layers);
+  const r = Math.sqrt((layer + noise(id + 19)) / t.layers);
+  const arm = t.affinity[id];
+  const jitter = noise(id + 719) + noise(id + 1957) - 1;
+  const angle =
+    (arm < 0 ? noise(id) * TAU : (arm * TAU) / t.samples.length) +
+    5.6 * Math.log(1 + r * 1.6) +
+    jitter * (0.37 + 0.095 / orbit);
+  const height = (noise(id + 418) + noise(id + 98) - 1) * (0.16 - 0.1 * r);
+  return polar(r, angle, height + 0.052 * Math.sin(2 * angle + r * 4) * r);
+}
 const rgb = (hex) => new T.Color(hex).convertLinearToSRGB();
 const palette = colors.map(rgb);
 const ice = rgb('#52ffef'),
@@ -47,6 +63,10 @@ function lights(points, stars = false) {
       void main(){
         vec2 uv=gl_PointCoord*2.-1.;
         float r=length(uv);
+        if(mode<0.){
+          gl_FragColor=vec4(c*exp(-5.*r*r)*(1.-smoothstep(.75,1.,r)),1.);
+          return;
+        }
         float core=1.-smoothstep(.125,.21,r);
         float glow=exp(-r*4.2)*(1.-smoothstep(.7,1.,r));
         vec3 col=c*(core*.84+glow*1.12)+c*c*pow(max(0.,1.-r*5.),2.)*.9;
@@ -172,15 +192,23 @@ export class Graph {
         ((sector < 0 ? noise(id) * 7 : sector) * TAU) / 7 + (noise(id) - 0.5) * 1.12 + r * 0.62 + layer * 0.125;
       return polar(r, a, 0.085 * (noise(id + 400) - 0.5) + 0.028 * Math.sin(a * 3 + layer));
     });
+    this.galaxy = this.base.map((_, id) => galaxyPosition(trace, id));
     this.rebuild();
   }
   rebuild() {
     const t = this.trace,
       L = t.layer,
       w = t.width;
-    if (this.lastLayer !== undefined && L !== this.lastLayer) {
+    if (t.galaxy || this.wasGalaxy) {
+      this.content.position.y = 0;
+    } else if (this.lastLayer !== undefined && L !== this.lastLayer) {
       this.content.position.y = clamp(this.content.position.y + (L - this.lastLayer) * step, -step, step);
     }
+    if (t.galaxy !== this.wasGalaxy) {
+      this.content.rotation.y = 0;
+      this.moved.clear();
+    }
+    this.wasGalaxy = t.galaxy;
     this.lastLayer = L;
     for (const mesh of this.content.children) {
       mesh.geometry.dispose();
@@ -195,24 +223,32 @@ export class Graph {
     this.flow = [];
     this.paths = [];
     this.layerLabels = [];
+    const haze = new Dots();
+    if (t.galaxy) haze.add(new V(), rgb('#bdaaff').multiplyScalar(0.52), 0.38, -1);
     const route = new Set();
-    const radius = t.solo ? 0 : 2;
+    const radius = t.galaxy ? t.layers : t.solo ? 0 : 2;
     const min = Math.max(0, L - radius),
       max = Math.min(t.layers - 1, L + radius);
-    const fade = (l) => [1, 0.67, 0.4][Math.abs(l - L)];
+    const fade = (l) => (t.galaxy ? (l === L ? 1 : 0.59) : [1, 0.67, 0.4][Math.abs(l - L)]);
     const color = (id) => palette[t.affinity[id]] || dim;
     for (let l = min; l <= max; l++) {
-      const y = (l - L) * step,
+      const y = t.galaxy ? 0 : (l - L) * step,
         focus = l === L,
         opacity = fade(l);
       if (t.path) for (const id of t.route(l)) route.add(id);
-      this.layerLabels.push({ l, y });
+      const orbit = t.galaxy ? radiusAt(l, t.layers) : 1;
+      if (!t.galaxy || focus) this.layerLabels.push({ l, y, orbit });
       const ring = rgb(focus ? '#3effea' : '#6295dc');
       for (let i = 0; i < 240; i++) {
         const a = (i / 240) * TAU,
           b = ((i + 1) / 240) * TAU;
         const arc = (r, strength) =>
           lines.segment(polar(r, a, y), polar(r, b, y), ring.clone().multiplyScalar(strength * opacity));
+        if (t.galaxy) {
+          arc(orbit, focus ? 0.96 : (l + 1) % 5 === 0 ? 0.21 : 0.065);
+          if (focus && i % 3 === 0) arc(orbit + 0.013, 0.63);
+          continue;
+        }
         arc(1, focus ? 0.72 : 0.46);
         if ((i + l * 17) % 60 < 17) arc(1.038, focus ? 0.95 : 0.53);
         if (focus || i % 4 === 0)
@@ -223,19 +259,47 @@ export class Graph {
           );
         if (i % 3 === 0) arc(0.97, 0.32);
       }
+      const arms = t.galaxy ? t.samples.map(() => ({ sum: new V(), count: 0 })) : null;
       for (let id = l * w; id < (l + 1) * w; id++) {
-        const p = this.base[id].clone();
+        const p = (t.galaxy ? this.galaxy : this.base)[id].clone();
         p.y += y;
         if (this.moved.has(id)) p.add(this.moved.get(id));
         const active = !!t.counts[id] || t.filter < 0;
+        const arm = arms?.[t.affinity[id]];
+        if (arm && active) {
+          arm.sum.add(p);
+          arm.count++;
+        }
         const k = id === t.id ? 2 : route.has(id) ? 1 : 0;
         const intensity = active ? opacity : opacity * 0.115;
         const size = 0.046 + noise(id + 58) * 0.04 + 0.17 * Math.sqrt(t.counts[id] / t.size);
         const c = k ? ice : color(id);
-        const diameter = k === 2 ? 0.21 : k ? 0.1 : size;
+        const diameter = t.galaxy
+          ? k === 2
+            ? 0.15
+            : k
+              ? focus
+                ? 0.064
+                : 0.03
+              : size * (focus ? 0.55 : 0.36)
+          : k === 2
+            ? 0.21
+            : k
+              ? 0.1
+              : size;
         dots.add(p, c.clone().multiplyScalar(k === 2 ? 1.3 : k ? Math.max(0.7, opacity) : intensity), diameter, k);
         if (active || k) this.visible.set(id, { p, diameter, index: dots.size.length - 1 });
       }
+      // Diffuse light at each arm's centroid adds depth without adding selectable stars.
+      arms?.forEach(({ sum, count }, i) => {
+        if (count)
+          haze.add(
+            sum.divideScalar(count),
+            palette[i].clone().multiplyScalar(0.009 * Math.sqrt(count)),
+            0.26 + orbit * 0.16,
+            -1,
+          );
+      });
     }
     const connect = (a, b, kind) => {
       const A = this.visible.get(a)?.p,
@@ -243,12 +307,12 @@ export class Graph {
       if (!A || !B) return;
       const weight = Math.min(fade(Math.floor(a / w)), fade(Math.floor(b / w)));
       const same = Math.floor(a / w) === Math.floor(b / w);
-      const scale = kind === 2 ? 0.53 : kind === 1 ? 0.125 : same ? 0.195 : 0.091;
+      const scale = kind === 2 ? 0.53 : kind === 1 ? (t.galaxy ? 0.24 : 0.125) : same ? 0.195 : 0.091;
       const c = (kind ? ice : color(a)).clone().multiplyScalar(scale * weight);
       const d = (kind ? ice : color(b)).clone().multiplyScalar(scale * weight);
       const mid = bend(A, B, same, new V());
       const curve = new T.QuadraticBezierCurve3(A, mid, B);
-      const steps = kind ? 16 : 6;
+      const steps = kind === 2 || (kind && !t.galaxy) ? 16 : 6;
       const edge = { curve, steps, offset: lines.xyz.length / 3, same };
       for (const id of [a, b]) {
         if (!this.incident.has(id)) this.incident.set(id, []);
@@ -262,30 +326,47 @@ export class Graph {
       }
       if (kind === 2 || (kind === 1 && (a + b) % 5 === 0)) {
         this.flow.push(curve);
-        particles.add(A, ice, 0.034);
+        particles.add(A, ice, t.galaxy ? 0.024 : 0.034);
       }
       if (kind === 2) this.paths.push({ id: b, curve });
     };
     if (t.edges) {
-      for (let l = min; l <= max; l++) for (const [a, b] of t.backbone(l)) connect(a, b, 0);
+      if (!t.galaxy) {
+        for (let l = min; l <= max; l++) for (const [a, b] of t.backbone(l)) connect(a, b, 0);
+      }
       for (const { id } of t.peers.filter((x) => this.visible.has(x.id)).slice(0, 14)) connect(t.id, id, 2);
     }
     if (t.path) {
-      for (let l = min; l < max; l++) for (const a of t.route(l)) for (const b of t.route(l + 1)) connect(a, b, 1);
+      for (let l = min; l < max; l++) {
+        const next = t.route(l + 1);
+        for (const a of t.route(l)) {
+          if (t.galaxy) {
+            // Trace one short segment per token hit instead of crossing the core 2,496 times.
+            const p = this.visible.get(a).p;
+            const distance = (id) => p.distanceToSquared(this.visible.get(id).p);
+            connect(
+              a,
+              next.reduce((best, id) => (distance(id) < distance(best) ? id : best)),
+              1,
+            );
+          } else for (const b of next) connect(a, b, 1);
+        }
+      }
     }
     this.points = lights(dots);
     this.sparks = lights(particles);
     this.lines = lines.mesh();
     this.lines.frustumCulled = false;
     this.content.add(this.lines, this.points, this.sparks);
+    if (t.galaxy) this.content.add(lights(haze));
   }
   // While grabbing, refit only the curves incident to this expert.
   move(id, offset) {
     const node = this.visible.get(id);
     if (!node) return;
     this.moved.set(id, offset);
-    const p = node.p.copy(this.base[id]).add(offset);
-    p.y += (Math.floor(id / this.trace.width) - this.trace.layer) * step;
+    const p = node.p.copy(this.trace.galaxy ? this.galaxy[id] : this.base[id]).add(offset);
+    if (!this.trace.galaxy) p.y += (Math.floor(id / this.trace.width) - this.trace.layer) * step;
     const points = this.points.geometry.attributes.position;
     points.setXYZ(node.index, p.x, p.y, p.z);
     points.needsUpdate = true;
@@ -330,20 +411,21 @@ export class Graph {
       }
     };
     const delta = new V();
-    for (const [id, { p, diameter }] of this.visible) {
+    // Avoid allocating an iterator pair per star, per hand, per frame.
+    this.visible.forEach(({ p, diameter }, id) => {
       const focused = Math.floor(id / this.trace.width) === this.trace.layer;
       if (near) {
         const dist = near.distanceTo(p) * this.root.scale.x;
         if (dist < 0.032) {
           test(id, p, dist / 0.032, 0.01, true);
-          continue;
+          return;
         }
       }
       const z = delta.subVectors(p, ray.origin).dot(ray.direction);
-      if (z <= 0) continue;
+      if (z <= 0) return;
       const r = Math.max(diameter * 0.135, z * (xr ? 0.016 : 0.004));
       if (!hit?.direct) test(id, p, Math.sqrt(ray.distanceSqToPoint(p)) / r, focused ? 1 : 1.65);
-    }
+    });
     if (!hit) {
       const a = new V(),
         b = new V(),

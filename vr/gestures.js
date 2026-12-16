@@ -87,7 +87,11 @@ export class Gestures {
         h.mode = 'node';
         graph.move(
           h.hit.id,
-          delta.applyQuaternion(root.quaternion.clone().invert()).divideScalar(root.scale.x).add(h.origin),
+          delta
+            .applyQuaternion(root.quaternion.clone().invert())
+            .applyQuaternion(graph.content.quaternion.clone().invert())
+            .divideScalar(root.scale.x)
+            .add(h.origin),
         );
         continue;
       }

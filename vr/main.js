@@ -27,19 +27,19 @@ let zoom = 1,
 function reset() {
   graph.moved.clear();
   zoom = 1;
-  pitch = 0.225;
+  pitch = trace.galaxy ? 0.84 : 0.225;
   yaw = -2.72;
   pan.set(0, 0, 0);
   camera.fov = 38;
   camera.position.set(0, 0, 3.8);
   camera.quaternion.identity();
   camera.updateMatrixWorld();
-  resize();
   graph.rebuild();
+  resize();
 }
 function placeGraph() {
   graph.root.position.copy(pan);
-  if (innerHeight > 620) graph.root.position.y += 0.038;
+  if (innerHeight > 620) graph.root.position.y += trace.galaxy ? 0.14 : 0.038;
 }
 function resize() {
   if (renderer.xr.isPresenting) return;
@@ -51,7 +51,10 @@ function resize() {
   camera.updateProjectionMatrix();
   const wide = w > 1020 && h > 620;
   const width = wide ? w - 2 * clamp(w * 0.17, 212, 282) - w * 0.055 : w * 0.91;
-  const diameter = Math.min(width * (wide ? 0.82 : 0.92), (h - (h <= 500 ? 116 : h <= 820 ? 230 : 285)) * 1.01);
+  const available = h - (h <= 500 ? 116 : h <= 820 ? 230 : 285);
+  const diameter = trace.galaxy
+    ? Math.min(width * 0.91, available * 1.16)
+    : Math.min(width * (wide ? 0.82 : 0.92), available * 1.01);
   graph.root.scale.setScalar((Math.max(100, diameter) / h) * 3.8 * Math.tan((19 * Math.PI) / 180) * zoom);
   placeGraph();
   graph.root.rotation.set(pitch, yaw, 0, 'XYZ');
@@ -76,7 +79,9 @@ function action(key, value) {
     value = trace.position + (key === 'next' ? 1 : -1);
     key = 'position';
   }
+  const galaxy = trace.galaxy;
   trace.action(key, value);
+  if (galaxy !== trace.galaxy) return renderer.xr.isPresenting ? xr.center() : reset();
   if (!['page', 'playing'].includes(key)) graph.rebuild();
   if (renderer.xr.isPresenting) {
     document.querySelector('#level').textContent = String(trace.layer).padStart(2, '0');
@@ -170,10 +175,10 @@ canvas.addEventListener(
 const labels = document.querySelector('#labels');
 function projectLabels() {
   const localRight = new T.Vector3(1, 0, 0).applyQuaternion(graph.root.quaternion.clone().invert());
-  graph.layerLabels.forEach(({ y }, i) => {
+  graph.layerLabels.forEach(({ y, orbit }, i) => {
     const p = localRight
       .clone()
-      .multiplyScalar(1.055)
+      .multiplyScalar(orbit + 0.055)
       .setY(y)
       .applyMatrix4(graph.content.matrixWorld)
       .project(camera);

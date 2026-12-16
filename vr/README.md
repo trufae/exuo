@@ -2,7 +2,13 @@
 
 Explore the [Qwen4 routing trace](../doc/graph.md) in a Meta Quest browser or on a flat screen. The build reads the embedded observations in `doc/expert-graph-3d.html`. It includes the trace, Three.js and fonts in one offline page. No model server or CDN is needed.
 
-![The Neural Atlas with five layers in view and the English database token selected](preview.png)
+![Galaxy view of all 10,240 routed experts](preview.png)
+
+## Watch the whole network
+
+The atlas opens in **Galaxy** with all 40 layers. Layer 0 sits at the core and layer 39 at the rim. Each orbit holds 256 experts. The seven spiral arms group experts by sample preference. Gray points never appeared in the trace.
+
+In VR, pinch **Watch galaxy** above the network to enlarge it, hide the panels and start a slow rotation. Look down to pause, resume or show the panels. Grabbing the galaxy also pauses the rotation. Select an expert, then toggle **Galaxy** on the left to inspect its layer in the stack. On desktop press **G** to switch views. Your selected expert, sample and token carry over.
 
 ## Start
 
@@ -29,13 +35,13 @@ Anyone who can reach the port can read the bundled trace, including decoded toke
 
 For an offline desktop copy, run `npm run build` from `vr/` after installing dependencies and open `dist/index.html` directly.
 
-## Move through the stack
+## Navigate
 
 | Gesture | Result |
 | --- | --- |
 | Point with either hand, pinch and release | Select an expert, bright link, token or panel button |
 | Pinch away from a panel and lift or lower your hand about 8 cm | Step up or down one layer. Keep moving to step farther |
-| Pinch and sweep sideways | Turn the stack |
+| Pinch and sweep sideways | Turn the network |
 | Reach within 3 cm of an expert and pinch | Pull the expert out of the cluster. Its lines follow your hand |
 | Pinch both hands | Move the midpoint to pan, spread or close to zoom, twist to rotate |
 | Select a number above the stack | Jump to that layer |
@@ -47,11 +53,11 @@ On desktop, click to inspect, drag to orbit, scroll to zoom, Shift-drag to pan a
 
 ## Read the data
 
-- Each disc is a layer. The center disc is in focus, with up to two neighbors on either side. **Single layer** isolates the focused disc. All 40 layers are reachable.
+- In the stack, each disc is a layer. The center disc is in focus, with up to two neighbors on either side. **Single layer** isolates the focused disc. All 40 layers are reachable.
 - Each of the 256 points per disc represents a routed expert. Color indicates the sample with its highest selection rate across the original trace. Size reflects use in the current filter. The inspector compares all seven samples and shows whether the expert survived the 224-expert trial.
 - Choosing a sample filters the positions used for sizes and co-selection counts, dims unused experts and loads that sample's tokens. **All samples** pools counts and keeps the current token stream. Token positions are numbered from 1 within the filtered sample. Layers and expert IDs start at 0.
-- Mint rings mark the eight experts chosen at the current token position in each layer. **Token path** connects each set of eight to the next set. The large reticle marks the inspected expert, which may be outside the current route. Use **View tokens** or **Next matching token** to find positions that activated it.
-- **Connections** draws a sparse overview. For each expert it picks a peer in the same and next layer by shared count divided by the square root of the product of their individual counts. Bright links show up to 14 visible peers of the inspected expert. The inspector ranks all peers, including distant layers, by shared count, breaking ties by phi correlation.
+- Mint rings mark the eight experts chosen at the current token position in each layer. **Token path** connects each active expert to the nearest active expert on the next orbit in Galaxy. In the stack it shows all 64 pairings between consecutive sets of eight. The large reticle marks the inspected expert, which may be outside the current route. Use **View tokens** or **Next matching token** to find positions that activated it.
+- **Connections** highlights the selected expert’s top peers across the galaxy. In the stack it also draws a sparse overview. For each expert it picks a peer in the same and next layer by shared count divided by the square root of the product of their individual counts. Bright links show up to 14 visible peers of the inspected expert. The inspector ranks all peers, including distant layers, by shared count, breaking ties by phi correlation.
 - These are co-selections at the same recorded token position. Neither the layout nor the animated paths establish causal links. The trace has no individual neuron activations or weights.
 
 ## Verify

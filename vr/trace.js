@@ -49,6 +49,7 @@ export class Trace {
     this.history = [];
     this.edges = true;
     this.path = true;
+    this.galaxy = true;
     this.solo = false;
     this.playing = false;
     this.links = new Map();
@@ -189,9 +190,16 @@ export class Trace {
       case 'page':
         this.page = clamp(value, 0, Math.max(0, Math.ceil(this.peers.length / 4) - 1));
         return;
+      case 'galaxy':
+        this.galaxy = !this.galaxy;
+        this.solo = false;
+        return;
+      case 'solo':
+        this.solo = !this.solo;
+        this.galaxy = false;
+        return;
       case 'edges':
       case 'path':
-      case 'solo':
       case 'playing':
         this[key] = !this[key];
         return;

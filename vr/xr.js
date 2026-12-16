@@ -108,7 +108,7 @@ class Pointer {
     this.group.visible = true;
     return { pos, near, down };
   }
-  display(input, trace) {
+  display(input, trace, watching) {
     if (!input) {
       this.down = this.tracked = this.group.visible = false;
       return;
@@ -123,8 +123,10 @@ class Pointer {
     attr.setXYZ(0, ray.origin.x, ray.origin.y, ray.origin.z);
     attr.setXYZ(1, end.x, end.y, end.z);
     attr.needsUpdate = true;
-    this.line.visible = !input.hit?.direct;
-    this.tag.visible = input.hit?.id !== undefined && !this.down;
+    const hidePointer = watching && !input.hit?.panel && !input.down;
+    this.cursor.visible = !hidePointer;
+    this.line.visible = !hidePointer && !input.hit?.direct;
+    this.tag.visible = !hidePointer && input.hit?.id !== undefined && !this.down;
     if (this.tag.visible) {
       const id = input.hit.id,
         c = this.ctx;
@@ -155,8 +157,19 @@ export function headset({ renderer, scene, graph, trace, action, reset, unsuppor
   scene.add(anchors, hands);
   anchors.visible = hands.visible = false;
   const pointers = { left: new Pointer(hands, 0x55ffdc), right: new Pointer(hands, 0xba9aff) };
-  const gestures = new Gestures(graph, action);
-  const screens = panels(anchors, trace);
+  const view = { watch: false, spin: false };
+  const { full, compact } = panels(anchors, trace, view);
+  let screens = full;
+  const gestures = new Gestures(graph, (key, value) => {
+    if (key === 'watch') {
+      view.watch = !view.watch;
+      view.spin = view.watch;
+      center();
+    } else if (key === 'spin') {
+      view.spin = !view.spin;
+      update();
+    } else action(key, value);
+  });
   let pose = null,
     pending = false,
     stick = 0;
@@ -172,9 +185,15 @@ export function headset({ renderer, scene, graph, trace, action, reset, unsuppor
     anchors.rotation.y = Math.atan2(-forward.x, -forward.z);
     anchors.updateMatrixWorld(true);
     graph.right.crossVectors(forward, up).normalize();
-    graph.root.position.set(0, -0.1, -0.925).applyMatrix4(anchors.matrixWorld);
-    graph.root.scale.setScalar(0.395);
-    graph.root.rotation.set(0.16, -2.72, 0, 'XYZ');
+    if (!trace.galaxy) view.watch = view.spin = false;
+    screens = view.watch ? compact : full;
+    for (const screen of [...full, ...compact]) screen.mesh.visible = screens.includes(screen);
+    if (view.watch) graph.root.position.set(0, 0.11, -1.12);
+    else graph.root.position.set(0, trace.galaxy ? -0.045 : -0.1, -0.925);
+    graph.root.position.applyMatrix4(anchors.matrixWorld);
+    graph.root.scale.setScalar(view.watch ? 0.72 : trace.galaxy ? 0.44 : 0.395);
+    graph.root.rotation.set(trace.galaxy ? 0.78 : 0.16, -2.72, 0, 'XYZ');
+    graph.content.rotation.y = 0;
     graph.root.quaternion.premultiply(anchors.quaternion);
     graph.moved.clear();
     graph.rebuild();
@@ -202,10 +221,12 @@ export function headset({ renderer, scene, graph, trace, action, reset, unsuppor
   renderer.xr.addEventListener('sessionend', () => {
     anchors.visible = hands.visible = false;
     pose = null;
+    view.watch = view.spin = false;
+    graph.content.rotation.y = 0;
     gestures.clear();
     reset();
   });
-  function frame(frame) {
+  function frame(frame, dt) {
     const space = renderer.xr.getReferenceSpace();
     pose = frame.getViewerPose(space);
     const inputs = new Map();
@@ -246,12 +267,19 @@ export function headset({ renderer, scene, graph, trace, action, reset, unsuppor
     for (const [side, pointer] of Object.entries(pointers)) {
       const input = inputs.get(side);
       if (!input) pointer.hover = null;
-      pointer.display(input, trace);
+      pointer.display(input, trace, view.spin);
     }
     for (const screen of screens) {
       const over = [];
       for (const { hit } of inputs.values()) if (hit?.panel === screen && hit.button) over.push(hit.button.index);
       screen.highlight(over);
+    }
+    if (view.spin) {
+      // Hold still while a user grabs or points and pinches at an expert.
+      if ([...inputs.values()].some((input) => input.down && !input.hit?.panel)) {
+        view.spin = false;
+        update();
+      } else graph.content.rotation.y += dt * 0.09;
     }
     gestures.update(inputs);
   }
