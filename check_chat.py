@@ -9,7 +9,7 @@ from urllib.request import Request, urlopen
 from weights import read_json
 
 
-def check(port, model, cases):
+def check(port, model, cases, *, timeout=180):
     rows = []
     for group, prompt, expected in cases:
         body = {
@@ -24,7 +24,7 @@ def check(port, model, cases):
             data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json"},
         )
-        with urlopen(request, timeout=180) as response:
+        with urlopen(request, timeout=timeout) as response:
             result = json.load(response)
         choice = result["choices"][0]
         answer = (choice["message"].get("content") or "").strip()

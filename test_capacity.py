@@ -37,12 +37,12 @@ class CapacityTests(unittest.TestCase):
     @patch("bench_capacity.urlopen")
     @patch("bench_capacity.check")
     def test_slots(self, check, urlopen):
-        args = SimpleNamespace(parallel=2, context=1024, port=0)
+        args = SimpleNamespace(parallel=2, context=1024, port=0, timeout=600)
         slots = [{"n_ctx": 1024, "is_processing": True}] * 2
         urlopen.return_value.__enter__.return_value.read.return_value = b"[]"
         with self.assertRaisesRegex(ValueError, "slot count"):
             concurrent_checks(args, [0, 1, 2])
-        check.side_effect = lambda port, model, cases: [
+        check.side_effect = lambda port, model, cases, timeout: [
             {"exact": i < 2, "input": 5, "output": 2, "index": i} for i in cases
         ]
         with patch("bench_capacity.json.load", return_value=slots):
@@ -51,3 +51,4 @@ class CapacityTests(unittest.TestCase):
         self.assertEqual(result["input_tokens"], 15)
         self.assertEqual(result["output_tokens"], 6)
         self.assertEqual(result["exact"], 2)
+        self.assertEqual(check.call_args.kwargs["timeout"], 600)

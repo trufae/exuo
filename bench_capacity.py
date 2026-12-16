@@ -60,7 +60,9 @@ def retrieval_cases(slots, lines):
 
 def concurrent_checks(args, cases):
     def slots():
-        with urlopen(f"http://127.0.0.1:{args.port}/slots", timeout=180) as response:
+        with urlopen(
+            f"http://127.0.0.1:{args.port}/slots", timeout=args.timeout
+        ) as response:
             return json.load(response)
 
     info = slots()
@@ -72,7 +74,9 @@ def concurrent_checks(args, cases):
 
     def job(index):
         barrier.wait(timeout=60)
-        return check(args.port, "coding", cases[index :: args.parallel])
+        return check(
+            args.port, "coding", cases[index :: args.parallel], timeout=args.timeout
+        )
 
     start = time.monotonic()
     peak = 0
@@ -97,6 +101,8 @@ def concurrent_checks(args, cases):
 
 
 def run(args):
+    if args.timeout <= 0:
+        raise ValueError("--timeout must be positive")
     cases = (
         read_json(args.cases)
         if args.code_lines is None
@@ -162,7 +168,11 @@ def run(args):
         finally:
             if proc.poll() is None:
                 proc.terminate()
-                proc.wait(timeout=30)
+                try:
+                    proc.wait(timeout=30)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
         logs.seek(0)
         buffers = memory(logs.read().decode(errors="replace"))
     return {
@@ -193,6 +203,12 @@ if __name__ == "__main__":
     p.add_argument("--port", type=int, default=38406)
     p.add_argument("--parallel", type=int, default=4)
     p.add_argument("--context", type=int, default=32768, help="tokens per slot")
+    p.add_argument(
+        "--timeout",
+        type=int,
+        default=180,
+        help="HTTP timeout in seconds for each chat or slot request",
+    )
     p.add_argument("--cache", choices=("f16", "q8_0", "q4_0"), default="f16")
     p.add_argument("--gpu-layers", type=int, default=99)
     print(json.dumps(run(p.parse_args()), indent=2, ensure_ascii=False))
