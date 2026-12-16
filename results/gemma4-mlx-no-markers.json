@@ -1,0 +1,27 @@
+{
+  "profile": "ascii",
+  "format": "safetensors",
+  "original_rows": 262144,
+  "tokenizer_entries": 262144,
+  "merge_dependencies": 0,
+  "kept_rows": 156067,
+  "missing_source_bytes": [],
+  "removed_rows": 106077,
+  "removed_percent": 40.465,
+  "original_tensor_bytes": 3550352326,
+  "saved_tensor_bytes": 1572649552,
+  "omitted_multimodal_bytes": 946370944,
+  "compact_tensor_bytes": 1977702774,
+  "saved_tensor_percent": 44.296,
+  "saved_bytes_per_full_head_scan": 91650528,
+  "saved_mib": 1499.8,
+  "bytes_per_row": {
+    "language_model.model.embed_tokens.weight": 768,
+    "language_model.model.embed_tokens_per_layer.biases": 280,
+    "language_model.model.embed_tokens.scales": 48,
+    "language_model.model.embed_tokens_per_layer.scales": 280,
+    "language_model.model.embed_tokens_per_layer.weight": 4480,
+    "language_model.model.embed_tokens.biases": 48
+  },
+  "requires_qwen4_ple_adapter": false
+}

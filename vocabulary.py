@@ -52,7 +52,7 @@ class Selection:
         return None
 
 
-def select(vocab, merges, protected, byte_level, profile, keep_chars=()):
+def select(vocab, merges, protected, byte_level, profile, keep_chars=(), excluded=()):
     """Select whole tokens and recursively keep every merge path to them."""
     if len(set(vocab.values())) != len(vocab) or not vocab:
         raise ValueError("empty vocabulary or duplicate IDs")
@@ -77,7 +77,7 @@ def select(vocab, merges, protected, byte_level, profile, keep_chars=()):
         kept.update(vocab[s] for s in FALLBACK)
 
     for s, i in vocab.items():
-        if i in kept:
+        if i in kept or i in excluded:
             continue
         if byte_level:
             try:
@@ -112,6 +112,10 @@ def select(vocab, merges, protected, byte_level, profile, keep_chars=()):
             if i not in kept:
                 kept.add(i)
                 todo.append(i)
+    if kept.intersection(excluded):
+        raise ValueError(
+            "excluded media token required by configuration, keep IDs or merges"
+        )
     filtered = [p for p, i in zip(merges, results) if i in kept]
     return Selection(sorted(kept), filtered, len(kept) - initial, len(vocab), missing)
 
@@ -155,7 +159,7 @@ def post_ids(post, convert):
         raise ValueError(f"unsupported post-processor {kind}")
 
 
-def compact_tokenizer(tok, configs, args):
+def compact_tokenizer(tok, configs, args, excluded=()):
     model = tok["model"]
     kind = model["type"]
     if kind == "BPE":
@@ -212,6 +216,7 @@ def compact_tokenizer(tok, configs, args):
         byte_level,
         args.profile,
         args.keep_chars,
+        excluded,
     )
     visit(selection.remap)
     for entry in tok["added_tokens"]:

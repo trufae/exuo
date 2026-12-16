@@ -220,6 +220,41 @@ class Checkpoint(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "multimodal byte count"):
             verify(self.src, self.out, True)
 
+    def test_remove_media_markers(self):
+        from safe_model import MEDIA_TOKENS
+
+        for marker in MEDIA_TOKENS.values():
+            self.vocab[marker] = len(self.vocab)
+        self.eos = len(self.vocab)
+        self.rows = self.eos + 3
+        self.safe()
+        config = read_json(self.src / "config.json")
+        config["image_token_id"] = self.vocab["<|image|>"]
+        write_json(self.src / "config.json", config)
+        tok = read_json(self.src / "tokenizer.json")
+        for marker in MEDIA_TOKENS.values():
+            tok["added_tokens"].append(
+                {**tok["added_tokens"][0], "content": marker, "id": self.vocab[marker]}
+            )
+        write_json(self.src / "tokenizer.json", tok)
+        self.args.drop_media_tokens = True
+        with self.assertRaisesRegex(ValueError, "requires --mlx-text-only"):
+            run(self.args)
+        self.args.mlx_text_only = True
+        keep = self.root / "keep.json"
+        write_json(keep, [self.vocab["<|image|>"]])
+        self.args.keep_ids = keep
+        with self.assertRaisesRegex(ValueError, "excluded media token"):
+            run(self.args)
+        self.args.keep_ids = None
+        run(self.args)
+        verify(self.src, self.out, True)
+        tok = Tokenizer.from_file(str(self.out / "tokenizer.json"))
+        for marker in MEDIA_TOKENS.values():
+            self.assertIsNone(tok.token_to_id(marker))
+        self.assertIsNotNone(tok.token_to_id("<end>"))
+        self.assertNotIn("image_token_id", read_json(self.out / "config.json"))
+
     def test_text_only_wrong_architecture(self):
         self.safe()
         config = read_json(self.src / "config.json")

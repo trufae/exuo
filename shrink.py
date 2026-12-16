@@ -11,6 +11,10 @@ from weights import read_json, write_json
 
 def run(args):
     args = argparse.Namespace(**vars(args))
+    if getattr(args, "drop_media_tokens", False) and not getattr(
+        args, "mlx_text_only", False
+    ):
+        raise ValueError("--drop-media-tokens requires --mlx-text-only")
     if args.source.is_dir():
         from safe_model import convert
     elif args.source.suffix.lower() == ".gguf" and args.source.is_file():
@@ -96,6 +100,11 @@ def main():
         "--mlx-text-only",
         action="store_true",
         help="omit unused Gemma 4 vision and audio weights for MLX-LM text inference",
+    )
+    parser.add_argument(
+        "--drop-media-tokens",
+        action="store_true",
+        help="also remove Gemma 4 image, video and audio markers and their rows",
     )
     args = parser.parse_args()
     try:

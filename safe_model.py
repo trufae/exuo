@@ -25,6 +25,52 @@ def media_tensor(name):
     return name.removeprefix("model.").partition(".")[0] in MEDIA_MODULES
 
 
+MEDIA_TOKENS = {
+    "image": "<|image|>",
+    "audio": "<|audio|>",
+    "video": "<|video|>",
+    "boi": "<|image>",
+    "eoi": "<image|>",
+    "boa": "<|audio>",
+    "eoa": "<audio|>",
+}
+
+
+def remove_media_markers(tok, configs):
+    """Only remove known Gemma markers with matching IDs in the base vocabulary."""
+    config = configs["config.json"]
+    vocab = tok["model"]["vocab"]
+    if tok["model"]["type"] != "BPE" or not all(
+        s in vocab for s in MEDIA_TOKENS.values()
+    ):
+        raise ValueError("expected Gemma 4 BPE media markers")
+    ids = {vocab[s] for s in MEDIA_TOKENS.values()}
+    for role, token in MEDIA_TOKENS.items():
+        for node in (config, config["text_config"]):
+            for suffix in ("_token_id", "_token_index"):
+                if node.pop(role + suffix, vocab[token]) != vocab[token]:
+                    raise ValueError(f"inconsistent media ID for {token}")
+    config.pop("vision_soft_tokens_per_image", None)
+    for name in ("tokenizer_config.json", "special_tokens_map.json"):
+        settings = configs.get(name, {})
+        settings.pop("processor_class", None)
+        for node in (settings, settings.get("model_specific_special_tokens", {})):
+            for role, token in MEDIA_TOKENS.items():
+                if node.pop(role + "_token", token) != token:
+                    raise ValueError(f"unexpected media marker for {role}")
+        for key in ("extra_special_tokens", "additional_special_tokens"):
+            if key in settings:
+                settings[key] = [
+                    s for s in settings[key] if s not in MEDIA_TOKENS.values()
+                ]
+        for i in ids:
+            settings.get("added_tokens_decoder", {}).pop(str(i), None)
+    tok["added_tokens"] = [
+        t for t in tok["added_tokens"] if t["content"] not in MEDIA_TOKENS.values()
+    ]
+    return ids
+
+
 def header(path):
     # Have the reference reader validate offsets, dtypes and physical length.
     with safe_open(path, framework="numpy"), path.open("rb") as f:
@@ -127,7 +173,12 @@ def convert(args, out):
     if any(c.get("auto_map") for c in configs.values()):
         raise ValueError("custom auto_map code requires a model-specific adapter")
     tok = read_json(tokenizer / "tokenizer.json")
-    sel = compact_tokenizer(tok, configs, args)
+    excluded = (
+        remove_media_markers(tok, configs)
+        if getattr(args, "drop_media_tokens", False)
+        else set()
+    )
+    sel = compact_tokenizer(tok, configs, args, excluded)
     plan = Plan(sel, rows, "safetensors")
     plan.ple = ple
     for node in (config, text) if text is not config else (text,):
@@ -190,6 +241,9 @@ def convert(args, out):
     write_json(out / "tokenizer.json", tok)
     if (tokenizer / "added_tokens.json").is_file():
         added = read_json(tokenizer / "added_tokens.json")
+        if excluded:
+            for marker in MEDIA_TOKENS.values():
+                added.pop(marker, None)
         if any(expected.get(s) != sel.remap(i) for s, i in added.items()):
             raise ValueError("added_tokens.json disagrees with tokenizer.json")
         write_json(out / "added_tokens.json", {s: expected[s] for s in added})

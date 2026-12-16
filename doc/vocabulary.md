@@ -76,3 +76,23 @@ on both the original and the smaller vocabulary. The Chinese sample
 expanded from 332 to 1,509 tokens. An unchanged context limit therefore
 holds much less Chinese text. All three tokenizers round-tripped the
 short strings `苹果`, `北京欢迎你`, `Спасибо` and `Καλημέρα`.
+
+### Removing the marker tokens as well
+
+Add `--drop-media-tokens` alongside `--mlx-text-only` to remove the seven
+recognized Gemma 4 image, audio and video markers, including their input
+and output rows. This [variant](../results/gemma4-mlx-no-markers.json)
+has 156,067 rows and saves another **41,328 bytes**. The media modules
+account for almost all the multimodal savings. By default the markers
+survive. Both modes are for text requests only. The original Jinja
+template's media branches can still emit literal placeholder strings.
+Avoid passing image, audio or video content through these branches.
+
+I verified every retained byte in both exports. English and Spanish kept
+all 710 original tokens after ID translation. MLX-LM 0.32.2 on MLX CPU
+0.32.5 matched the original retained next-token logits exactly on one
+prompt per export (`¡El pingüino de Córdoba ganó 25€! ✅` with markers,
+`25€ ✅` without). Transformers loaded the latter tokenizer with 156,067
+IDs, rendered a text chat template and encoded `<|image|>` as four ordinary
+pieces. These checks cover Linux CPU inference. Apple Silicon performance
+remains unmeasured.
