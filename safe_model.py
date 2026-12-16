@@ -87,7 +87,7 @@ def tensors(info):
     )
 
 
-def write_shard(plan, source, out, *, renames=None):
+def write_shard(plan, source, out, *, renames=None, row_counts=None):
     info, base = header(source)
     renames = renames or {}
     if plan.changed.keys().isdisjoint(info) and renames.keys().isdisjoint(info):
@@ -107,8 +107,9 @@ def write_shard(plan, source, out, *, renames=None):
         ranges.append((name, base + start, stop - start))
         length = stop - start
         if name in plan.changed:
-            spec["shape"][0] = plan.size
-            length = plan.changed[name] * plan.size
+            rows = row_counts[name] if row_counts is not None else plan.size
+            spec["shape"][0] = rows
+            length = plan.changed[name] * rows
         spec["data_offsets"] = [offset, offset + length]
         offset += length
     if not ranges:
@@ -124,7 +125,7 @@ def write_shard(plan, source, out, *, renames=None):
         pass
 
 
-def convert(args, out):
+def convert(args, out, *, metadata_only=False):
     root = args.source
     config = read_json(root / "config.json")
     text = config.get("text_config", config)
@@ -270,6 +271,9 @@ def convert(args, out):
         (out / "chat_templates").mkdir()
         for path in (tokenizer / "chat_templates").glob("*.jinja"):
             shutil.copyfile(path, out / "chat_templates" / path.name)
+    if metadata_only:
+        # A combined export writes its own shards and matching index.
+        return plan
     if index:
         for name in omitted:
             del index["weight_map"][name]

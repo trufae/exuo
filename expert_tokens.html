@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Removed experts · Exuo</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1520px;background:#f6f7f5;color:#182d32;font:15px/1.5 system-ui,sans-serif}
+main{padding:clamp(16px,3vw,48px)}h1,h2{line-height:1.15;letter-spacing:-.03em;margin:8px 0 16px}h1{font-size:clamp(27px,4vw,48px)}
+p{max-width:86ch;margin:6px 0 16px}small,footer{color:#4d6265;overflow-wrap:anywhere}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:24px 0 14px}
+input,select,button{padding:9px 13px;font:inherit;color:inherit;background:white;border:1px solid #becac9;border-radius:6px}
+button,select{cursor:pointer}button:hover,button[aria-pressed=true]{background:#153e41;color:white}
+section{display:grid;grid-template-columns: minmax(325px,1fr) minmax(340px,1.35fr);gap:20px}
+.panel{background:white;border:1px solid #d5dfdc;border-radius:10px;padding:16px;max-height:68vh;overflow:auto}
+#list{padding:0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{padding:8px 14px;text-align:right;border-bottom:1px solid #e8eeed;white-space:nowrap}th{position:sticky;top:0;background:#e8eeed;font-size:13px}
+td:first-child,th:first-child{text-align:left}td button{font:600 14px monospace;width:100%;min-width:80px;text-align:left}
+tr.active{background:#e2f4ef}summary{cursor:pointer;padding:9px 0;font-weight:550}
+details{border-bottom:1px solid #e8eeed}details p{margin:0 0 12px}
+code{font:14px/1.75 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.piece{display:inline-block;padding:1px 6px;margin:2px;background:#f2f5f4;border-radius:4px;max-width:100%}
+strong{color:#096853}footer{margin-top:16px;font-size:13px}
+@media(max-width:820px){section{display:block}.panel{margin-top:14px;max-height:none}#list{max-height:40vh}td,th{padding:7px}}
+</style>
+<main>
+<small>EXUO &nbsp; / &nbsp; ROUTING ANALYSIS</small>
+<h1>Removed experts</h1>
+<p id="summary"></p>
+<p>Select a sample to rank experts by the fraction of its token positions routed to each one. Select an expert to compare samples. A route shows an association with a token in context. It cannot establish the expert’s function.</p>
+<div class="controls">
+<label>Rank by sample<select id="sample"></select></label>
+<label>Layer<select id="layer"><option value="">All layers</option></select></label>
+<label>Expert ID<input id="expert" type="number" min="0" placeholder="All" style="width:95px"></label>
+<label>Token contains<input id="find" type="search" placeholder="e.g. return" maxlength="128"></label>
+<button id="reset">Reset</button>
+</div>
+<section>
+<div class="panel" id="list"><table>
+<thead><tr><th id="count">Expert</th><th>Hits</th><th>Rate</th><th>Unique IDs</th></tr></thead>
+<tbody id="body"></tbody></table></div>
+<div class="panel" id="detail" aria-live="polite"></div>
+</section>
+<footer id="info"></footer>
+</main>
+<script type="application/json" id="data"><!--data--></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const {samples,rows,model,k}=JSON.parse($("data").textContent);
+function add(parent,type,text,cls){
+  const node=document.createElement(type);
+  if(text!==undefined) node.textContent=text;
+  if(cls) node.className=cls;
+  parent.append(node);
+  return node;
+}
+const fmt=x=>(100*x).toFixed(1)+"%";
+const id=r=>"L"+r.layer+" E"+r.expert;
+$("summary").textContent=rows.length+" original experts · "+samples.length+" samples · "+k+" selected per layer at each position. All IDs are zero-based.";
+$("info").textContent="Source model "+model+" · Script filters apply to the observed token positions after routing the full prompt. Unfiltered samples include whitespace and punctuation. Search matches literal token pieces in the selected sample.";
+samples.forEach((s,i)=>$("sample").add(new Option(s.name+" · "+s.size+" tokens",i)));
+for(const l of new Set(rows.map(r=>r.layer))) $("layer").add(new Option(l,l));
+let selected;
+function show(row,chosen){
+  if(selected) {selected.parentElement.parentElement.className="";selected.setAttribute("aria-pressed","false");}
+  selected=chosen;
+  chosen.parentElement.parentElement.className="active";
+  chosen.setAttribute("aria-pressed","true");
+  const box=$("detail");
+  box.replaceChildren();
+  add(box,"h2","Layer "+row.layer+" · Expert "+row.expert);
+  add(box,"p","Each piece shows selected occurrences / all occurrences of its ID in the sample. Hover for its ID. Quotes preserve spaces and escapes.");
+  const first=Number($("sample").value);
+  const order=samples.map((_,i)=>i).sort((a,b)=>row.hits[b][0]/samples[b].size-row.hits[a][0]/samples[a].size);
+  for(const i of [first,...order.filter(n=>n!==first)]){
+    const sample=samples[i], [n,...entries]=row.hits[i];
+    const d=add(box,"details");
+    d.open=i===first;
+    const label=add(d,"summary",sample.name+" · "+n+"/"+sample.size+" · ");
+    add(label,"strong",fmt(n/sample.size));
+    add(label,"small"," · "+(sample.filter||"all")+" · "+entries.length+" IDs");
+    const line=add(d,"p",n?"":"No selections.");
+    for(const [j,h] of entries){
+      const [token,piece,total]=sample.pieces[j];
+      const chip=add(line,"span",undefined,"piece");
+      chip.title="Token "+token;
+      add(chip,"code",JSON.stringify(piece));
+      add(chip,"small"," "+h+"/"+total);
+    }
+  }
+  box.scrollTop=0;
+}
+function update(){
+  const index=Number($("sample").value),s=samples[index],query=$("find").value.toLowerCase();
+  const layer=$("layer").value,expert=$("expert").value;
+  const subset=rows.filter(r=>(!layer||r.layer===Number(layer))&&(!expert||r.expert===Number(expert))&&
+    (!query||r.hits[index].slice(1).some(([p])=>s.pieces[p][1].toLowerCase().includes(query))));
+  subset.sort((a,b)=>b.hits[index][0]-a.hits[index][0]);
+  $("body").replaceChildren();
+  $("detail").replaceChildren();
+  $("count").textContent="Expert ("+subset.length+")";
+  for(const row of subset){
+    const n=row.hits[index][0],tr=add($("body"),"tr");
+    const btn=add(add(tr,"td"),"button",id(row));
+    btn.onclick=()=>show(row,btn);
+    add(tr,"td",n);
+    add(tr,"td",fmt(n/s.size)).style.backgroundColor="rgba(68,187,154,"+(n/s.size*0.68)+")";
+    add(tr,"td",row.hits[index].length-1);
+  }
+  if(subset.length) $("body").querySelector("button").click();
+  else add($("detail"),"p","No matches. Change the sample or clear a filter.");
+  $("list").scrollTop=0;
+}
+for(const name of ["layer","expert","sample","find"]) $(name).oninput=update;
+$("reset").onclick=()=>{ for(const name of ["layer","expert","find"]) $(name).value=""; $("sample").value="0";update(); };
+update();
+</script>
+</html>

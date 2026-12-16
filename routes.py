@@ -19,6 +19,12 @@ SCRIPTS = {
     "latin": ("LATIN ",),
     "cyrillic": ("CYRILLIC ",),
     "greek": ("GREEK ",),
+    "japanese": (
+        "CJK UNIFIED IDEOGRAPH-",
+        "CJK COMPATIBILITY IDEOGRAPH-",
+        "HIRAGANA ",
+        "KATAKANA ",
+    ),
 }
 
 

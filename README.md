@@ -66,6 +66,9 @@ once. **Strong** shows 23,419 individual links with at least three
 shared positions and a correlation of 0.50 or higher. Click an expert
 and choose **Isolate** to see its matching links.
 
+Use the [removed expert report](doc/experts.md#inspect-token-pieces-for-removed-experts)
+to see per-token counts for a pruning map across multiple samples.
+
 The **2D graph** centers on one expert and its top eight peers.
 
 [![Qwen4 expert graph showing layer 26 expert 193, frequently co-selected experts and selection rates by language.](doc/graph-preview.png)](doc/graph.md)
@@ -202,6 +205,10 @@ yourself. Validation here covers text inference. Multimodal inputs and
 separate speculative drafts have no general compatibility guarantee.
 
 ## Qwen4 on Thor
+
+For a compact target **and** DFlash2 draft with different numbers of experts
+per layer, see the [combined Qwen4 export](doc/experts.md#export-a-text-only-qwen4-target-and-matching-dflash2-draft).
+It needs a compatible runtime for the pruned routers and PLE.
 
 The earlier Thor experiments used two runtime optimizations before this offline export.
 

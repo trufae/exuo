@@ -147,3 +147,80 @@ is necessary and a larger evaluation on the intended tasks passes. The
 little-used experts matter even on Latin text. The 224-expert model still
 reads and writes Chinese in this sample because the original vocabulary
 is intact. Expert use alone is a poor proxy for language ability.
+
+## Export a text-only Qwen4 target and matching DFlash2 draft
+
+`qwen4_export.py` combines Latin vocabulary reduction, per-layer expert
+selection and removal of the visual tower and auxiliary MTP predictor.
+It accepts the original RadixArk Qwen4-35B-A3B NVFP4 target, its BF16
+DFlash2 draft, and a trace captured on that target. The output is a new
+directory. Originals stay intact.
+
+```sh
+python qwen4_export.py --verify "$q" "$draft" routes.json "$out"
+python verify_qwen4.py "$q" "$draft" routes.json "$out"
+```
+
+The first command verifies before publishing. The second repeats the same
+check on an existing export. It compares all retained tensor bytes,
+including both draft codebooks, the mask embedding, router rows, expert
+weights and scales. The exporter writes each target shard once and syncs
+it to bound pending writes on unified-memory machines.
+
+The trace is a JSON object with the following fields.
+
+| Field | Meaning |
+|---|---|
+| `revision` | Target snapshot directory name |
+| `samples` | List of documents with integer `positions` and `matching` counts |
+| `excluded` | Layer × original expert matrix of hits at matching token positions |
+| `retained` | Same matrix at every other position |
+
+Capture routes with the full prompt context on an **original** target.
+Each row must sum to the group's position count times the number of
+experts per token. For a given layer and expert, remove it when
+`excluded > 4 * retained`. This is a strict share above 80% of that
+expert's selections. Exact ties and unused experts stay. Each document
+contributes its raw number of positions. Changing sample proportions
+changes the selection. Inspect the low-observation count in `exuo.json`
+and check held-out tasks before relying on the result.
+
+The standard vocabulary export and the combined export have different
+loaders. The combined format needs **both** a PLE ID adapter and a
+per-layer MoE width adapter. Its `target/config.json` keeps the original
+global expert count for compatibility. Construct each routed block with
+`text_config.exuo_experts_per_layer[layer]` and keep top-k unchanged.
+`target/experts.json` maps compact expert IDs back to source IDs.
+`target/decn.json` records the compact-to-original vocabulary map for PLE.
+The extra final row is DFlash2's reserved mask. It has no user-facing
+tokenizer entry. Both output codebooks use the same compact IDs. A stock
+loader or the target-only `serve-qwen4.sh` cannot serve this format.
+Use the paired Thor launcher in the **vllmqwen** checkout,
+`./run-qwen4-good.sh --exuo`, and point `QWEN4_EXUO_DIR` at the bundle.
+That launcher validates its own pinned trace and revisions.
+
+## Inspect token pieces for removed experts
+
+Use a graph captured on the **original model**. The report compares its
+zero-based expert IDs against the survivors in the pruning map. Pass
+additional graphs from the same model to check different material.
+
+```sh
+python expert_graph.py "$q" routes.html --port 8000
+python expert_tokens.py "$out/target/experts.json" report.html routes.html
+```
+
+Open `report.html` locally. Pick a sample to sort by selection rate,
+then choose a layer and expert. Each piece displays how often it was
+routed to that expert out of all occurrences of its token ID in that
+sample. The search matches literal decoded pieces, including spaces.
+Hover to see IDs. Some byte fragments look identical when decoded alone.
+The report embeds pieces from the source prompts, so treat it like the
+input data.
+
+Token-level counts tell you what the router selected in context.
+They do not measure contributions to logits, semantic understanding or
+the effect of removing the expert. Use independent prompts to check
+whether patterns persist. For example, an expert selected at almost every
+position in Greek prose might also be selected for operators in equations.
+Measure task accuracy separately with the exported model.
