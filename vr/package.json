@@ -1,0 +1,22 @@
+{
+  "name": "exuo-atlas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "start": "npm run build && node serve.js",
+    "dev:vr": "npm start",
+    "test": "node --test test/*.test.js",
+    "test:browser": "npm run build && node test/browser.js"
+  },
+  "dependencies": {
+    "three": "0.171.0",
+    "@fontsource/orbitron": "5.3.0",
+    "@fontsource/jetbrains-mono": "5.3.0",
+    "@fontsource/barlow": "5.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright": "1.65.1"
+  }
+}

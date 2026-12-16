@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050a13">
+<title>EXUO · Neural Atlas</title>
+<link rel="icon" href="data:,">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="scene" aria-label="Interactive 3D expert network"></canvas>
+<header>
+  <div class="brand"><svg viewBox="0 0 42 42" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M21 2 38 12v18L21 40 4 30V12Z M4 12l17 10 17-10M21 22v18 M12 7l18 10v10L13 36 M30 7 12 17v10l18 9"/></svg>EXUO</div>
+  <span class="title">Neural Atlas</span>
+  <span class="model">QWEN4 <i>/</i> MoE</span>
+  <div class="spacer"></div>
+  <button data-key="help" title="Controls and data guide" data-icon="help"></button>
+  <button data-key="full" title="Fullscreen" data-icon="full"></button>
+  <button id="enter" data-key="vr" data-icon="vr">Enter VR</button>
+</header>
+<div id="labels"></div><div id="tip" hidden></div>
+<div id="layer">
+  <div class="row"><button title="Layer down (↓)" data-key="down" data-icon="down"></button>
+  <div>Layer <strong id="level"></strong> <span>/ 39</span></div>
+  <button title="Layer up (↑)" data-key="up" data-icon="up"></button></div>
+  <div id="ruler"><input type="range" min="0" max="39" aria-label="Layer"></div>
+</div>
+<div id="mobile">
+  <button data-key="left" data-icon="filter">Samples</button>
+  <button data-key="right" data-icon="scan">Inspector</button>
+</div>
+<aside id="left">
+  <section>
+    <h2 data-icon="filter">Samples</h2>
+    <div id="samples"></div>
+    <h2 data-icon="layers">Display</h2>
+    <div id="switches"></div>
+  </section>
+  <button class="reset" data-key="reset" data-icon="reset">Reset view <kbd>R</kbd></button>
+</aside>
+<aside id="right">
+  <section>
+    <h2 data-icon="scan">Inspector<button title="Previous expert" data-key="back" data-icon="back"></button></h2>
+    <div id="expert"></div>
+    <div id="rates"></div>
+    <h2 data-icon="links">Top connections <small id="pairCount"></small></h2>
+    <div id="peers"></div>
+    <button id="matches" data-key="matches"></button>
+  </section>
+</aside>
+<section id="dock">
+  <div class="row">
+    <h2 data-icon="pulse">Token stream</h2>
+    <span id="source"></span>
+    <div class="spacer"></div>
+    <span id="index"></span>
+    <input type="range" aria-label="Token position" id="seek" min="0">
+  </div>
+  <div class="row transport">
+    <button data-key="play" id="play" title="Play or pause (Space)"></button>
+    <button data-key="prev" title="Previous token (←)" data-icon="prev"></button>
+    <div id="tokens"></div>
+    <button data-key="next" title="Next token (→)" data-icon="next"></button>
+  </div>
+</section>
+<footer>
+  <span><b>40</b> layers</span><i>/</i><span><b>10,240</b> experts</span><i>/</i><span><b id="positions"></b> positions</span>
+  <div class="spacer"></div>
+  <span>Drag to orbit</span><span>Scroll to zoom</span><span>↑ ↓ Layer</span>
+</footer>
+<dialog><button data-key="close" title="Close" data-icon="close"></button><div id="info"></div></dialog>
+<script id="observations" type="application/json">/*TRACE*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

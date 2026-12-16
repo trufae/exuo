@@ -48,6 +48,10 @@ even though the model could still copy Chinese text.
 
 ## Expert routing
 
+[Explore in VR on Meta Quest](vr/README.md) with hand tracking or controllers.
+Pinch to select experts, lift or lower a hand to step through layers and
+use both hands to turn or resize the network. The atlas also runs on desktop.
+
 [Download the 3D network](doc/expert-graph-3d.html?raw=true) · [Download the 2D graph](doc/expert-graph.html?raw=true) · [How to explore](doc/graph.md)
 
 Open either HTML file locally. Both use the same Qwen4 trace and work
