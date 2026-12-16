@@ -108,3 +108,35 @@ no convincing speed gain here. On the [target questions](quality.md) exact
 matches fell from 14/16 to [12/16](../results/chat/q-k6.json). One answer
 added an explanation, another returned 25 for a Python sum of 30. I would
 keep eight active experts for this workload.
+
+## Physical pruning trial
+
+I exported the 224-expert plan above from the original full-vocabulary
+snapshot. This removed 1,280 routed experts and their matching router
+rows. The [ID map and report](../results/routes/qwen4-224.json) account
+for 2.114 GiB of expert and router data plus 1.599 GiB of separate MTP
+weights. `verify_experts.py` checked 108,876 tensors and all 42,873,747,452
+retained bytes, including 8,960 routed experts.
+
+| Qwen4, eager vLLM | Model load GiB | First event ms | Decode tok/s | Exact target | Exact other scripts |
+|---|---:|---:|---:|---:|---:|
+| Original 256, active 8 | 39.77 | 301 | 7.745 | 14/16 | 7/8 |
+| Pruned to 224, active 8 | 37.69 | 293 | 7.880 | 12/16 | 8/8 |
+| Original 256, active 6 | 39.77 | 298 | 7.812 | 12/16 | 7/8 |
+
+The [224-expert timings](../results/speed/q-224-speed.json) used the same
+4 GiB KV allocation, route capture and test protocol as the original.
+The observed 1.7% decode difference is too small to separate from run
+variability here. The 2.08 GiB reduction in model load excludes KV cache.
+Only 0.64% of original held-out routing slots were affected, yet the
+[answers](../results/chat/q-224.json) changed. The leap-year answer added
+an explanation, the Python sum exceeded the token limit, and a Chinese
+arithmetic answer improved to match exactly. Total generated tokens
+on the 16 target questions rose from 84 to 195. At similar decode speeds
+that can make complete responses substantially slower.
+
+For this checkpoint, I would retain all experts unless the memory saving
+is necessary and a larger evaluation on the intended tasks passes. The
+little-used experts matter even on Latin text. The 224-expert model still
+reads and writes Chinese in this sample because the original vocabulary
+is intact. Expert use alone is a poor proxy for language ability.

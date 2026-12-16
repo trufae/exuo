@@ -1,0 +1,60 @@
+{
+  "tokens": 48,
+  "medians": {
+    "first_ms": 292.59000000000003,
+    "total_ms": 6262.6,
+    "decode_tps": 7.8795
+  },
+  "requests": [
+    {
+      "first_ms": 294.36,
+      "total_ms": 6355.44,
+      "decode_tps": 7.754
+    },
+    {
+      "first_ms": 285.64,
+      "total_ms": 6317.15,
+      "decode_tps": 7.792
+    },
+    {
+      "first_ms": 294.37,
+      "total_ms": 6160.67,
+      "decode_tps": 8.012
+    },
+    {
+      "first_ms": 1665.05,
+      "total_ms": 7540.85,
+      "decode_tps": 7.999
+    },
+    {
+      "first_ms": 290.82,
+      "total_ms": 6190.35,
+      "decode_tps": 7.967
+    },
+    {
+      "first_ms": 297.02,
+      "total_ms": 6262.0,
+      "decode_tps": 7.879
+    },
+    {
+      "first_ms": 288.31,
+      "total_ms": 6221.42,
+      "decode_tps": 7.922
+    },
+    {
+      "first_ms": 286.19,
+      "total_ms": 6250.53,
+      "decode_tps": 7.88
+    },
+    {
+      "first_ms": 295.71,
+      "total_ms": 6264.57,
+      "decode_tps": 7.874
+    },
+    {
+      "first_ms": 289.64,
+      "total_ms": 6263.2,
+      "decode_tps": 7.868
+    }
+  ]
+}
