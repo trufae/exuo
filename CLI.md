@@ -122,6 +122,30 @@ wall throughput separately. The long benchmark includes fresh, repeated
 and edited prompts. Repeat each comparison because draft acceptance
 varies with the generated answer.
 
+To compare two servers at the same long context, prepare a public Python
+reference once. The server receives the entire file for tokenization.
+Use a local endpoint. These commands assume the Thor's Python 3.12
+standard library and the updated launcher checkout.
+
+```bash
+cd ~/vllmqwen
+results=$(mktemp -d)
+echo "$results"
+cat /usr/lib/python3.12/{enum,dataclasses,statistics,functools,typing,inspect,argparse,ast,pathlib}.py > "$results/library.py"
+x=kernels/qwen4/exuo
+python3 -B "$x/bench_code.py" --prefix-file "$results/library.py" --prefix-tokens 102400 --out "$results/original.json"
+
+# Switch the server in its own terminal, then use the same shell here.
+python3 -B "$x/bench_code.py" --prefix-file "$results/library.py" --prefix-tokens 102400 --out "$results/exuo.json"
+python3 -B "$x/compare_code.py" "$results/original.json" "$results/exuo.json"
+```
+
+The test warms the prefix before timing. Compare `decode_tok/s` for one
+client and `wall_tok/s` for four. Check `cached/request` for prefix hits
+and `accepted/draft` for how much work the draft model saved. Prefix
+hashes and output budgets must match. See
+`~/vllmqwen/kernels/qwen4/exuo/OPTIMIZATION.md` for results and limitations.
+
 ## Use Exuo directly
 
 From the Exuo checkout, set up an isolated environment once. The
