@@ -5,6 +5,7 @@ import shutil
 
 from safetensors import safe_open
 from tokenizers import Tokenizer
+
 from vocabulary import compact_tokenizer
 from weights import Plan, read_json, write_json
 
@@ -238,6 +239,10 @@ def convert(args, out):
 
     for name, doc in configs.items():
         write_json(out / name, doc)
+    if ple and (root / "experts.json").is_file():
+        # Keep the original layer-local expert IDs alongside the vocabulary
+        # map. The byte counts in this file refer to the prior pruning step.
+        shutil.copyfile(root / "experts.json", out / "source_experts.json")
     write_json(out / "tokenizer.json", tok)
     if (tokenizer / "added_tokens.json").is_file():
         added = read_json(tokenizer / "added_tokens.json")

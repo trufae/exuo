@@ -8,8 +8,9 @@ from types import SimpleNamespace
 import gguf
 import numpy as np
 from safetensors.numpy import load_file, save_file
-from shrink import run
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, processors
+
+from shrink import run
 from verify import verify
 from vocabulary import BYTE, FALLBACK, select
 from weights import read_json, write_json
@@ -327,6 +328,20 @@ class Checkpoint(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "row mismatch"):
             verify(self.src, self.out)
 
+    def test_bad_output_index(self):
+        self.safe(split=True)
+        run(self.args)
+        path = self.out / "model.safetensors.index.json"
+        index = read_json(path)
+        index["metadata"]["total_size"] += 1
+        write_json(path, index)
+        with self.assertRaisesRegex(ValueError, "total_size"):
+            verify(self.src, self.out)
+        index["weight_map"]["lm_head.weight"] = "missing.safetensors"
+        write_json(path, index)
+        with self.assertRaisesRegex(ValueError, "shard index"):
+            verify(self.src, self.out)
+
     def test_hashed_model_requires_adapter(self):
         self.safe()
         cfg = read_json(self.src / "config.json")
@@ -335,6 +350,12 @@ class Checkpoint(unittest.TestCase):
         write_json(self.src / "config.json", cfg)
         with self.assertRaisesRegex(ValueError, "qwen4-ple"):
             run(self.args)
+        self.args.qwen4_ple = True
+        expert_map = {"new_to_old": [[1, 3], [0, 2]]}
+        write_json(self.src / "experts.json", expert_map)
+        run(self.args)
+        self.assertEqual(read_json(self.out / "source_experts.json"), expert_map)
+        verify(self.src, self.out, True)
 
     def test_fallback_profile(self):
         tokens = [*sorted(FALLBACK), "▁", "▁olá", "ệ", "▁東京"]

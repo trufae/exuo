@@ -44,6 +44,8 @@ no expected runtime benefit in the text-only launcher which skips MTP.
 Speculative decoding with that predictor is unavailable in this export.
 Keep the original. To also trim vocabulary, run `shrink.py` on the
 expert export with `--qwen4-ple`, then use the compact launcher path.
+The vocabulary export preserves `source_experts.json` for reference.
+Its byte counts describe the intermediate expert checkpoint.
 Verify both steps separately and re-evaluate combined behavior. A dry
 run of the ASCII + Spanish example on the 224-expert checkpoint estimated
 another 896.34 MiB of tensor savings. I did not run inference with both

@@ -1,6 +1,7 @@
 """Rewrite GGUF metadata and copy complete rows, including GGML quantization blocks."""
 
 import gguf
+
 from vocabulary import select
 from weights import Plan
 

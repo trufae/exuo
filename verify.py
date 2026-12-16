@@ -5,18 +5,33 @@ import argparse
 from pathlib import Path
 
 import numpy as np
+
 from weights import read_json
 
 
 def safetensors(root):
-    from safe_model import header, tensors
+    from safe_model import INDEX, header, tensors
 
+    index = read_json(root / INDEX) if (root / INDEX).is_file() else None
+    seen = {}
+    total = 0
     for path in sorted(root.glob("*.safetensors")):
         data, base = header(path)
         view = np.memmap(path, mode="r", dtype=np.uint8)
         for name, spec in tensors(data):
+            if name in seen:
+                raise ValueError(f"duplicate tensor {name}")
+            seen[name] = path.name
             a, b = spec["data_offsets"]
+            total += b - a
             yield name, (spec["shape"], spec["dtype"], view[base + a : base + b])
+    if index is not None and seen != index["weight_map"]:
+        raise ValueError("shard index does not match the checkpoint")
+    if (
+        index is not None
+        and index.get("metadata", {}).get("total_size", total) != total
+    ):
+        raise ValueError("shard index total_size mismatch")
 
 
 def gguf_tensors(path, metadata):
