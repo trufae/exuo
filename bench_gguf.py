@@ -6,6 +6,7 @@ import json
 import subprocess
 import time
 from pathlib import Path
+from statistics import median
 from urllib.request import Request, urlopen
 
 from weights import read_json
@@ -68,11 +69,15 @@ def run(args, path):
                 data=body,
                 headers={"Content-Type": "application/json"},
             )
+            start = time.monotonic()
             with urlopen(request, timeout=300) as response:
                 data = json.load(response)
+            data["wall_ms"] = 1000 * (time.monotonic() - start)
             if not data.get("tokens"):
                 raise ValueError("this llama-server needs return_tokens support")
-            rows.append({k: data[k] for k in ("content", "tokens", "timings")})
+            rows.append(
+                {k: data[k] for k in ("content", "tokens", "timings", "wall_ms")}
+            )
         return rows[1:]  # omit one warm-up
     finally:
         if proc.poll() is None:
@@ -84,6 +89,10 @@ def stats(rows):
     tokens = sum(r["timings"]["predicted_n"] for r in rows)
     ms = sum(r["timings"]["predicted_ms"] for r in rows)
     return {
+        "prompt_tokens": sum(r["timings"]["prompt_n"] for r in rows),
+        "prompt_ms": round(sum(r["timings"]["prompt_ms"] for r in rows), 2),
+        "median_prompt_ms": round(median(r["timings"]["prompt_ms"] for r in rows), 2),
+        "wall_ms": round(sum(r["wall_ms"] for r in rows), 2),
         "predicted_tokens": tokens,
         "predicted_ms": round(ms, 2),
         "tokens_per_second": round(1000 * tokens / ms, 2),
