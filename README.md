@@ -11,7 +11,11 @@ with the Thor filter, about **1.9%** of its tensor data. Savings depend on the
 size of the vocabulary tables relative to the rest of the model.
 [Measurements and reproduction](#measurements-on-thor)
 
-See [the experiment notes](doc/vocabulary.md) for a narrower Spanish and code profile.
+## Choosing what to remove
+
+- [Answers to ten deployment questions](doc/faq.md) cover memory, speed, quality and compatibility.
+- [English, Spanish and code](doc/vocabulary.md) saved 710.52 MiB on the Gemma GGUF and [preserved 16/16 target answers](doc/quality.md) in a small comparison. Seven optional media markers were worth only 41,328 bytes on MLX. Removing unused audio and vision modules saved another 902.53 MiB on disk.
+- [Expert routing](doc/routing.md) measures which experts handle particular tokens in context. [Physical pruning](doc/experts.md) reduced Qwen4 load memory by 2.08 GiB but lost two exact answers. Both expert experiments are opt-in and independent of vocabulary conversion.
 
 ## Quick start
 
@@ -47,8 +51,11 @@ Point your runtime at the **new** model and tokenizer together. For GGUF, load
 | `--profile ascii` | ASCII text and code, with byte fallback for accented characters |
 | `--keep-chars FILE` | Extend any profile with characters from a UTF-8 file. Repeat for more files. |
 | `--keep-ids keep.json` | Also retain a JSON array of original IDs, for example tokens from a domain-specific evaluation set |
+| `--removed-ids-only` | Print just the removed original token IDs without exporting a checkpoint. |
+| `--mlx-text-only` | Omit Gemma 4 vision and audio modules for MLX-LM text inference. |
+| `--drop-media-tokens` | With the previous flag, remove Gemma 4's seven media markers as well. |
 
-These are character heuristics. All profiles preserve added tokens, recognized
+These are character heuristics. By default all profiles preserve added tokens, recognized
 special IDs, fallback bytes and required merge inputs. Other scripts remain
 representable through bytes when the source has a complete byte alphabet.
 A test string with Chinese, Greek and an emoji expanded from 7 to 28 tokens
@@ -119,9 +126,7 @@ separate speculative drafts have no general compatibility guarantee.
 
 ## Qwen4 on Thor
 
-The [December 15 notes](../kernels/qwen4/tuning/THOR_MEMORY.md#compact-output-projection)
-and [selection code](../kernels/qwen4/tuning/thor_latin.py) distinguish two
-runtime optimizations from this offline export.
+The earlier Thor experiments used two runtime optimizations before this offline export.
 
 | Revision | Rows used out of 248,320 | Effect |
 | --- | ---: | --- |
@@ -133,17 +138,17 @@ runtime optimizations from this offline export.
 target to 98,304 rows broke all four SKU tool checks because `JET` (ID 184368)
 was missing. The larger screen restored those merges. The **0.20%** figure
 measured relative L2 error in a paged BF16 draft-attention kernel against an
-FP32 reference. In the [separate answer checks](../kernels/qwen4/tuning/THOR_MEMORY.md#compact-output-projection),
+FP32 reference. In separate answer checks,
 the full-target Latin profile scored 11/16, 14/16 and 16/16 with thinking
 off, high and low. Compact scored 6/16, 14/16 and 14/16. Those tests establish
 no general percentage loss in quality.
 
-Qwen4's [PLE layer](../kernels/qwen4/py/vllm/models/qwen4_exp/nvidia/ngram_embedding.py)
+Qwen4's PLE layer
 hashes token sequences. Renumbering tokens would silently change which learned
 vectors it reads. The supplied adapter translates current and history IDs back
 on the device just before hashing, and restores the original EOS and vocabulary
 size for that calculation. The shared hash table stays intact. The launcher
-mounts a temporary override into the repository's pinned Thor image, uses the
+requires a locally installed Thor image named below, mounts a temporary override, uses the
 `tokenizer-compat` vocabulary, and runs a single text-only target in eager mode
 without DFlash2. **Use this adapter with the exported Qwen4 model.** A stock
 loader can return plausible but incorrect answers.
@@ -163,8 +168,8 @@ They bind to localhost on `PORT` (default 8000). The launcher requests a
 4 GiB KV cache for its 8K context. Set `QWEN4_KV_CACHE_BYTES` to change it.
 This avoids vLLM's automatic sizing check, which can fail when Thor releases
 cached memory between runs. From a second terminal run
-`python kernels/qwen4/tuning/check_answers.py --modes off low` against each.
-The existing tuned launcher continues to use the original model.
+`python check_chat.py` against each for the new [24-case suite](doc/quality.md).
+The older 16-case runner belongs to the external Thor tuning repository.
 
 ## Measurements on Thor
 
@@ -196,7 +201,7 @@ Gemma 4 and SmolLM2. This checks one forward pass per checkpoint.
 | [Original](results/qwen4-original.json) | 39.77 GiB | 10/16 | 16/16 |
 | [Compact checkpoint](results/qwen4-compact.json) | 38.95 GiB | 10/16 | 14/16 |
 
-These are exact final answers on the [same 16 cases](../kernels/qwen4/tuning/check_answers.py)
+These are exact final answers on the same 16 historical cases
 at temperature zero. With thinking off, the compact model fixed case 4 and
 missed case 14. On low effort it returned `ofile` for `"profiling"[2:6]`
 and added backticks around `a-c-m-o`. The two misses matter for exact output.
@@ -233,8 +238,8 @@ overlapped disk I/O from the Qwen4 export. In a separate chat run, both the
 [original](results/gemma4-original.json) and [compact](results/gemma4-compact.json) Gemma 4 files scored
 **9/16** with identical failures on the repository's English, Spanish and
 Python cases. To reproduce, start each model with `llama-server -m FILE -ngl 99
--c 2048 --parallel 1 --alias gemma4 --reasoning off --cache-ram 0` and run
-`python kernels/qwen4/tuning/check_answers.py --model gemma4 --modes off --url http://127.0.0.1:8080`.
+-c 2048 --parallel 1 --alias gemma4 --reasoning off --cache-ram 0` and use the external Thor runner. For the new suite, run
+`python check_chat.py --model gemma4 --port 8080`.
 The stories15M CPU smoke test also matched all five completions with separate
 quantized input and output weights. Use held-out tasks from your actual workload
 before switching.
@@ -247,7 +252,7 @@ other weights too. With fast tokenizer directories you can compare real files
 and inspect which original IDs would be useful to retain.
 
 ```sh
-python verify.py "$q" /models/qwen4-small --text README.md kernels/qwen4/tuning/*.py run-qwen4*.sh
+python verify.py "$q" /models/qwen4-small --text README.md *.py examples/routes/es.txt
 ```
 
 At revision `2cc379d` all 23 files matched after translating IDs, with 46,687
@@ -256,5 +261,5 @@ encoded separately with automatic special-token insertion disabled.
 
 With `mlx-lm` installed, `--mlx-prompt '¿Qué significa JETSON-42?'` also loads
 both models in sequence and compares last-position logits. Use a prompt whose
-tokenization should be preserved. Run the offline regression tests with
-`python test_decn.py`.
+tokenization should be preserved. Run all offline regression tests with
+`python -m unittest`.
