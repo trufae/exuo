@@ -55,3 +55,22 @@ heuristic excludes standalone byte fragments, and Han is also used in
 other languages. Counts cover only the observed samples.
 The server must return one array of shape (prompt length, layers, top-k)
 for a one-token completion. No generated tokens enter these counts.
+
+## Trace exactly the tokens a profile would remove
+
+```sh
+python shrink.py "$q" --profile ascii --keep-chars examples/es-code.txt \
+    --removed-ids-only > removed.json
+python routes.py "$q" filtered.json --ids removed.json --script han examples/routes/zh.txt
+python compare_routes.py filtered.json results/routes/latin.json > filtered.csv
+```
+
+This dry run excludes padding without token IDs. On the original Qwen4
+tokenizer the example profile excluded 114,489 token IDs. Of those,
+55,328 individually decoded to text containing at least one Han ideograph.
+The Chinese prompt used 208 different such IDs over 242 positions, all
+of them excluded by this profile. Neither of the English and Spanish
+documents used an excluded ID. The per-expert counts above therefore also
+describe the observed Han subset of the removed vocabulary. An unseen ID
+has no observations. It would be incorrect to extrapolate from 208 IDs to
+all 55,328.

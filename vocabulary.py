@@ -34,6 +34,7 @@ class Selection:
     dependencies: int
     original_tokens: int
     missing_bytes: list[int]
+    removed_ids: list[int]
 
     def __post_init__(self):
         self.mapping = {old: new for new, old in enumerate(self.ids)}
@@ -117,7 +118,10 @@ def select(vocab, merges, protected, byte_level, profile, keep_chars=(), exclude
             "excluded media token required by configuration, keep IDs or merges"
         )
     filtered = [p for p, i in zip(merges, results) if i in kept]
-    return Selection(sorted(kept), filtered, len(kept) - initial, len(vocab), missing)
+    removed = sorted(i for i in vocab.values() if i not in kept)
+    return Selection(
+        sorted(kept), filtered, len(kept) - initial, len(vocab), missing, removed
+    )
 
 
 def token_ids(obj, convert):

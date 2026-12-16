@@ -172,6 +172,18 @@ class Checkpoint(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "new directory"):
             run(self.args)
 
+    def test_removed_id_report_excludes_padding(self):
+        self.safe()
+        self.args.removed_ids_only = True
+        with self.assertRaisesRegex(ValueError, "dry run"):
+            run(self.args)
+        self.args.output = None
+        removed = run(self.args)
+        self.assertIn(self.vocab[encoded("中")], removed)
+        self.assertNotIn(self.vocab["JET"], removed)
+        self.assertLess(max(removed), self.eos)
+        self.assertFalse(self.out.exists())
+
     def test_extra_characters_and_scan_estimate(self):
         self.safe()
         self.args.profile = "ascii"

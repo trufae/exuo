@@ -38,6 +38,8 @@ def run(args):
 
     def build(out):
         plan = convert(args, out)
+        if getattr(args, "removed_ids_only", False):
+            return plan.sel.removed_ids
         summary = dict(profile=args.profile, **plan.report())
         if out:
             write_json(
@@ -53,6 +55,8 @@ def run(args):
     dest = args.output
     if not dest:
         return build(None)
+    if getattr(args, "removed_ids_only", False):
+        raise ValueError("--removed-ids-only requires a dry run without OUTPUT")
     if dest.exists() or dest.is_symlink():
         raise ValueError("output must be a new directory")
     if args.source.is_dir() and dest.resolve().is_relative_to(args.source.resolve()):
@@ -105,6 +109,11 @@ def main():
         "--drop-media-tokens",
         action="store_true",
         help="also remove Gemma 4 image, video and audio markers and their rows",
+    )
+    parser.add_argument(
+        "--removed-ids-only",
+        action="store_true",
+        help="dry run with a JSON array of excluded tokenizer IDs for routes.py --ids",
     )
     args = parser.parse_args()
     try:
