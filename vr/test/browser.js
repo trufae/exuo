@@ -36,6 +36,7 @@ try {
   assert.equal(await el('[data-key="galaxy"]').getAttribute('aria-pressed'), 'true');
   await el('[data-key="galaxy"]').click();
   assert.equal(await el('#labels span').count(), 5);
+  await page.waitForTimeout(1200);
   await shot('desktop');
   // Select an expert on a neighboring disc and return via history.
   const label = await el('#labels span').last().boundingBox();
@@ -79,10 +80,12 @@ try {
     await frames();
   };
   await press(0, 1.898); // Watch galaxy
+  await frames(15);
   await shot('watch');
   await press(-0.11, 0.85); // Pause spin
   await press(0.11, 0.85); // Show panels
   await press(-0.68, 1.314); // Switch to the neighboring layer stack
+  await frames(12);
   await shot('stack');
   await page.evaluate(() => __xr.stick('right', 0, -1));
   await frames();

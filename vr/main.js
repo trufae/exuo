@@ -27,7 +27,7 @@ let zoom = 1,
 function reset() {
   graph.moved.clear();
   zoom = 1;
-  pitch = trace.galaxy ? 0.84 : 0.225;
+  pitch = trace.galaxy ? 0.163 : 0.225;
   yaw = -2.72;
   pan.set(0, 0, 0);
   camera.fov = 38;
@@ -39,7 +39,7 @@ function reset() {
 }
 function placeGraph() {
   graph.root.position.copy(pan);
-  if (innerHeight > 620) graph.root.position.y += trace.galaxy ? 0.14 : 0.038;
+  if (innerHeight > 620) graph.root.position.y += 0.038;
 }
 function resize() {
   if (renderer.xr.isPresenting) return;
@@ -53,7 +53,7 @@ function resize() {
   const width = wide ? w - 2 * clamp(w * 0.17, 212, 282) - w * 0.055 : w * 0.91;
   const available = h - (h <= 500 ? 116 : h <= 820 ? 230 : 285);
   const diameter = trace.galaxy
-    ? Math.min(width * 0.91, available * 1.16)
+    ? Math.min(width * 0.89, available * 0.895)
     : Math.min(width * (wide ? 0.82 : 0.92), available * 1.01);
   graph.root.scale.setScalar((Math.max(100, diameter) / h) * 3.8 * Math.tan((19 * Math.PI) / 180) * zoom);
   placeGraph();
@@ -79,9 +79,7 @@ function action(key, value) {
     value = trace.position + (key === 'next' ? 1 : -1);
     key = 'position';
   }
-  const galaxy = trace.galaxy;
   trace.action(key, value);
-  if (galaxy !== trace.galaxy) return renderer.xr.isPresenting ? xr.center() : reset();
   if (!['page', 'playing'].includes(key)) graph.rebuild();
   if (renderer.xr.isPresenting) {
     document.querySelector('#level').textContent = String(trace.layer).padStart(2, '0');
@@ -144,7 +142,7 @@ function move(e) {
     placeGraph();
   } else {
     yaw += d.x * 0.006;
-    pitch = clamp(pitch + d.y * 0.006, -1.55, 1.55);
+    pitch += d.y * 0.006;
     graph.root.rotation.set(pitch, yaw, 0, 'XYZ');
   }
   old.copy(p);
@@ -185,7 +183,7 @@ function projectLabels() {
     const label = labels.children[i];
     label.style.left = ((p.x + 1) * innerWidth) / 2 + 'px';
     label.style.top = ((1 - p.y) * innerHeight) / 2 + 'px';
-    label.hidden = Math.abs(pitch) > 1.2;
+    label.hidden = Math.abs(Math.cos(pitch)) < 0.36;
   });
 }
 reset();

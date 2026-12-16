@@ -142,7 +142,7 @@ export function panels(parent, t, view) {
       p.button('layer', l, pad(l), 23 + i * 87, 101, 79, 56, t.layer === l);
     }
     if (t.galaxy) p.button('watch', 0, 'Watch galaxy   ·   Hide panels', 120, 166, 582, 54, false, mint);
-    else p.text('Pinch + lift to step    ·    Two pinches to move, twist and zoom', 411, 193, 25, pale, 'center');
+    else p.text('Pinch + lift to step    ·    Sweep to turn    ·    Pull to tilt', 411, 193, 25, pale, 'center');
   });
   const bottom = new Panel(parent, 1240, 250, 0, -0.624, -0.88, 0, -0.61, (p) => {
     p.text(

@@ -3,7 +3,14 @@ import { clamp } from './trace.js';
 
 const up = new T.Vector3(0, 1, 0);
 const midpoint = (a, b) => a.clone().lerp(b, 0.5);
-const axis = (a, b) => b.clone().sub(a).setY(0);
+// The hand-to-hand line determines two axes. Wrist direction supplies twist
+// about the third. Project out the span to ignore wrist motion along it.
+function wristDirection(inputs, axis) {
+  const d = new T.Vector3();
+  for (const { wrist } of inputs.values()) if (wrist) d.add(wrist);
+  d.addScaledVector(axis, -d.dot(axis));
+  return d.lengthSq() > 0.12 ? d.normalize() : null;
+}
 
 export function pinch(gap, held) {
   return gap < (held ? 0.032 : 0.019);
@@ -21,9 +28,10 @@ export class Gestures {
     this.held.clear();
     this.pair = null;
   }
-  update(inputs) {
+  update(inputs, dt = 1 / 72) {
     const { graph, held, action } = this;
     const root = graph.root;
+    const blend = 1 - Math.exp(-40 * dt);
     for (const [side, h] of held) {
       const current = inputs.get(side);
       if (current?.down) continue;
@@ -46,15 +54,20 @@ export class Gestures {
       const a = inputs.get('left').pos,
         b = inputs.get('right').pos;
       for (const h of held.values()) h.mode = 'pair';
-      const span = axis(a, b),
-        center = midpoint(a, b);
-      if (span.length() < 0.1) {
+      const span = b.clone().sub(a);
+      const length = span.length();
+      if (length < 0.085) {
         this.pair = null;
         return;
       }
+      const axis = span.normalize(),
+        center = midpoint(a, b);
+      const wrist = wristDirection(inputs, axis);
       if (!this.pair) {
         this.pair = {
-          span,
+          axis,
+          wrist,
+          length,
           center,
           scale: root.scale.x,
           q: root.quaternion.clone(),
@@ -63,19 +76,22 @@ export class Gestures {
         return;
       }
       const base = this.pair;
-      const scale = clamp((base.scale * span.length()) / base.span.length(), 0.1, 1.3);
-      const yaw = Math.atan2(base.span.z * span.x - base.span.x * span.z, base.span.dot(span));
-      const turn = new T.Quaternion().setFromAxisAngle(up, yaw);
-      // Keep the grabbed midpoint anchored while turning and spreading.
-      const target = base.position
-        .clone()
-        .sub(base.center)
-        .applyQuaternion(turn)
-        .multiplyScalar(scale / base.scale)
-        .add(center);
-      root.position.lerp(target, 0.42);
-      root.quaternion.slerp(turn.multiply(base.q), 0.42);
-      root.scale.setScalar(T.MathUtils.lerp(root.scale.x, scale, 0.42));
+      const scale = clamp((base.scale * length) / base.length, 0.1, 1.3);
+      // Accumulate small rotations rather than measuring from a fixed start.
+      // This stays continuous through vertical spans and complete revolutions.
+      const turn = new T.Quaternion().setFromUnitVectors(base.axis, axis);
+      if (base.wrist && wrist) {
+        const last = base.wrist.applyQuaternion(turn);
+        const twist = Math.atan2(axis.dot(last.clone().cross(wrist)), last.dot(wrist));
+        if (Math.abs(twist) < 0.6) turn.premultiply(new T.Quaternion().setFromAxisAngle(axis, twist));
+      }
+      base.axis = axis;
+      base.wrist = wrist;
+      base.q.premultiply(turn).normalize();
+      // Rotate the network in place so turning it over never swings it behind the viewer.
+      root.position.lerp(center.sub(base.center).add(base.position), blend);
+      root.quaternion.slerp(base.q, blend);
+      root.scale.setScalar(T.MathUtils.lerp(root.scale.x, scale, blend));
       return;
     }
     for (const [side, h] of held) {
@@ -96,8 +112,10 @@ export class Gestures {
         continue;
       }
       const dx = delta.dot(graph.right);
-      if (!h.mode && Math.max(Math.abs(dx), Math.abs(delta.y)) > 0.044) {
-        h.mode = Math.abs(delta.y) > Math.abs(dx) ? 'layer' : 'turn';
+      const dz = delta.dot(graph.right.clone().cross(up));
+      const travel = Math.hypot(dx, dz);
+      if (!h.mode && Math.max(travel, Math.abs(delta.y)) > 0.04) {
+        h.mode = Math.abs(delta.y) > travel ? 'layer' : 'turn';
         h.steps = 0;
         h.rotation = root.quaternion.clone();
       }
@@ -108,8 +126,12 @@ export class Gestures {
           h.steps += Math.sign(distance);
         }
       }
-      if (h.mode === 'turn')
-        root.quaternion.copy(h.rotation).premultiply(new T.Quaternion().setFromAxisAngle(up, dx * 5));
+      if (h.mode === 'turn') {
+        // Sweep to turn, pull toward the body to tip the top toward you.
+        const yaw = new T.Quaternion().setFromAxisAngle(up, dx * 10);
+        const pitch = new T.Quaternion().setFromAxisAngle(graph.right, dz * 10);
+        root.quaternion.slerp(pitch.multiply(yaw).multiply(h.rotation), blend);
+      }
     }
   }
 }

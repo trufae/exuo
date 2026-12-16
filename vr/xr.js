@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { panels } from './panels.js';
+import { pad } from './trace.js';
 import { Gestures, pinch } from './gestures.js';
 
 const V = T.Vector3,
@@ -65,7 +66,7 @@ class Pointer {
       ray.origin.lerp(origin, 0.55);
       ray.direction.lerp(dir, 0.35).normalize();
     } else this.ray.set(origin, dir);
-    let pos, near, down;
+    let pos, near, down, wrist;
     const { joints, bones: segments, temp, poses } = this;
     joints.count = segments.count = 0;
     if (source.hand) {
@@ -96,17 +97,20 @@ class Pointer {
         }
       joints.instanceMatrix.needsUpdate = segments.instanceMatrix.needsUpdate = true;
       pos = index.clone().lerp(thumb, 0.5);
+      const base = poses.get('wrist');
+      if (base) wrist = pos.clone().sub(base).normalize();
       near = index;
       down = pinch(index.distanceTo(thumb), this.down);
     } else {
       const grip = source.gripSpace && frame.getPose(source.gripSpace, space);
       pos = grip ? new V().copy(grip.transform.position) : origin;
+      if (grip) wrist = new V(0, 0, -1).transformDirection(new T.Matrix4().fromArray(grip.transform.matrix));
       near = origin;
       down = !!source.gamepad?.buttons[0]?.pressed || !!source.gamepad?.buttons[1]?.pressed;
     }
     this.tracked = true;
     this.group.visible = true;
-    return { pos, near, down };
+    return { pos, near, down, wrist };
   }
   display(input, trace, watching) {
     if (!input) {
@@ -151,20 +155,76 @@ class Pointer {
   }
 }
 
+// Keep the numbers on the viewer-facing silhouette, even upside down.
+// Use world-sized sprites so labels remain legible as the graph shrinks.
+function layerNumbers(scene, graph, trace) {
+  const group = new T.Group();
+  group.visible = false;
+  scene.add(group);
+  const tags = Array.from({ length: trace.layers }, (_, layer) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 120;
+    canvas.height = 58;
+    const c = canvas.getContext('2d');
+    c.fillStyle = '#061223e8';
+    c.beginPath();
+    c.roundRect(2, 2, 116, 54, 10);
+    c.fill();
+    c.fillStyle = 'white';
+    c.font = 'bold 38px monospace';
+    c.textAlign = 'center';
+    c.fillText('L' + pad(layer), 60, 42);
+    const tag = new T.Sprite(new T.SpriteMaterial({ map: new T.CanvasTexture(canvas), depthWrite: false }));
+    tag.renderOrder = 5;
+    group.add(tag);
+    return tag;
+  });
+  const matrix = new T.Matrix4(),
+    eye = new V(),
+    axis = new V(),
+    side = new V();
+  return (pose, visible) => {
+    group.visible = visible;
+    if (!visible) return;
+    matrix.fromArray(pose.transform.matrix);
+    eye.setFromMatrixPosition(matrix);
+    axis.set(0, 1, 0).applyQuaternion(graph.root.quaternion);
+    if (axis.y < 0) axis.negate();
+    side.subVectors(eye, graph.root.position).normalize().cross(axis).negate();
+    const separation = side.length() * graph.root.scale.x;
+    side.normalize();
+    for (const tag of tags) tag.visible = false;
+    for (const { l, y, orbit } of graph.layerLabels) {
+      const current = l === trace.layer;
+      if (!current && separation < 0.26) continue;
+      const tag = tags[l];
+      tag.visible = true;
+      tag.material.color.set(current ? 0x54ffdf : 0xabc4de);
+      tag.position
+        .set(0, y, 0)
+        .applyMatrix4(graph.content.matrixWorld)
+        .addScaledVector(side, orbit * graph.root.scale.x + 0.038);
+      tag.scale.set(0.055, 0.027, 1);
+      tag.material.opacity = graph.lines.material.uniforms.opacity.value;
+    }
+  };
+}
+
 export function headset({ renderer, scene, graph, trace, action, reset, unsupported }) {
   const anchors = new T.Group(),
     hands = new T.Group();
   scene.add(anchors, hands);
   anchors.visible = hands.visible = false;
   const pointers = { left: new Pointer(hands, 0x55ffdc), right: new Pointer(hands, 0xba9aff) };
-  const view = { watch: false, spin: false };
+  const view = { watch: false, spin: false, time: 0 };
+  const numbers = layerNumbers(scene, graph, trace);
   const { full, compact } = panels(anchors, trace, view);
   let screens = full;
   const gestures = new Gestures(graph, (key, value) => {
     if (key === 'watch') {
       view.watch = !view.watch;
       view.spin = view.watch;
-      center();
+      center(true);
     } else if (key === 'spin') {
       view.spin = !view.spin;
       update();
@@ -177,7 +237,8 @@ export function headset({ renderer, scene, graph, trace, action, reset, unsuppor
   function update() {
     if (anchors.visible) for (const panel of screens) panel.paint();
   }
-  function center() {
+  let flight = null;
+  function center(smooth = false) {
     if (!pose) return;
     const matrix = new T.Matrix4().fromArray(pose.transform.matrix);
     const forward = new V(0, 0, -1).transformDirection(matrix).setY(0).normalize();
@@ -188,15 +249,24 @@ export function headset({ renderer, scene, graph, trace, action, reset, unsuppor
     if (!trace.galaxy) view.watch = view.spin = false;
     screens = view.watch ? compact : full;
     for (const screen of [...full, ...compact]) screen.mesh.visible = screens.includes(screen);
-    if (view.watch) graph.root.position.set(0, 0.11, -1.12);
-    else graph.root.position.set(0, trace.galaxy ? -0.045 : -0.1, -0.925);
-    graph.root.position.applyMatrix4(anchors.matrixWorld);
-    graph.root.scale.setScalar(view.watch ? 0.72 : trace.galaxy ? 0.44 : 0.395);
-    graph.root.rotation.set(trace.galaxy ? 0.78 : 0.16, -2.72, 0, 'XYZ');
-    graph.content.rotation.y = 0;
-    graph.root.quaternion.premultiply(anchors.quaternion);
-    graph.moved.clear();
-    graph.rebuild();
+    const target = new V(0, view.watch ? 0.045 : -0.105, view.watch ? -1.24 : -0.98).applyMatrix4(
+      anchors.matrixWorld,
+    );
+    const scale = view.watch ? 0.59 : 0.34;
+    const root = graph.root;
+    if (smooth) {
+      flight = { start: root.position.clone(), size: root.scale.x, target, scale, time: 0 };
+    } else {
+      flight = null;
+      root.position.copy(target);
+      root.scale.setScalar(scale);
+      root.rotation.set(trace.galaxy ? 0.12 : 0.16, -2.72, 0, 'XYZ');
+      graph.content.rotation.set(0, 0, 0);
+      view.time = 0;
+      root.quaternion.premultiply(anchors.quaternion);
+      graph.moved.clear();
+      graph.rebuild();
+    }
     graph.root.updateMatrixWorld(true);
     gestures.clear();
     anchors.visible = hands.visible = true;
@@ -221,8 +291,10 @@ export function headset({ renderer, scene, graph, trace, action, reset, unsuppor
   renderer.xr.addEventListener('sessionend', () => {
     anchors.visible = hands.visible = false;
     pose = null;
+    numbers(null, false);
     view.watch = view.spin = false;
-    graph.content.rotation.y = 0;
+    graph.content.rotation.set(0, 0, 0);
+    view.time = 0;
     gestures.clear();
     reset();
   });
@@ -279,9 +351,26 @@ export function headset({ renderer, scene, graph, trace, action, reset, unsuppor
       if ([...inputs.values()].some((input) => input.down && !input.hit?.panel)) {
         view.spin = false;
         update();
-      } else graph.content.rotation.y += dt * 0.09;
+      } else {
+        view.time += dt;
+        graph.content.rotation.set(
+          0.42 * Math.sin(view.time * 0.32),
+          view.time * 0.22,
+          0.13 * Math.sin(view.time * 0.24),
+          'ZXY',
+        );
+      }
     }
-    gestures.update(inputs);
+    if (flight && [...inputs.values()].some((input) => input.down && !input.hit?.panel)) flight = null;
+    if (flight) {
+      flight.time += dt;
+      const f = T.MathUtils.smootherstep(flight.time, 0, 0.75);
+      graph.root.position.lerpVectors(flight.start, flight.target, f);
+      graph.root.scale.setScalar(T.MathUtils.lerp(flight.size, flight.scale, f));
+      if (f === 1) flight = null;
+    }
+    gestures.update(inputs, dt);
+    numbers(pose, !view.watch);
   }
   return { enter, frame, center, update };
 }

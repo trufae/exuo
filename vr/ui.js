@@ -38,11 +38,11 @@ export function ui(t, graph, action) {
   const help = () =>
     show(`
     <h3>Explore the atlas</h3>
-    <p><b>Galaxy</b> · All 10,240 experts orbit in 40 layers. Layer 0 sits at the core and layer 39 at the rim. Toggle Galaxy or press G to switch between the full network and the stack around your selection.</p>
-    <p><b>Quest</b> · Point and pinch to select. Pinch and lift or lower one hand to step layers. Sweep sideways to turn. Reach in and pinch a node to move it. Pinch with both hands to move, twist or resize the stack. Triggers work like pinches.</p>
+    <p><b>Galaxy</b> · All 10,240 experts sit on 40 separate layers. Layer 0 starts at the bottom, layer 39 at the top. The selected layer opens a gap above and below it. Toggle Galaxy or press G to switch between the full network and the stack around your selection.</p>
+    <p><b>Quest</b> · Point and pinch to select. Pinch and lift or lower one hand to step layers. Sweep sideways to turn or pull toward you to tilt. Release and regrip to keep turning. Pinch near a node to pull it out. Pinch with both hands to move and resize the stack, raise one hand to roll it or turn both wrists to tip it over. Triggers work like pinches.</p>
     <p><b>Desktop</b> · Drag to orbit, scroll to zoom, Shift-drag to pan and Alt-drag to pull an expert. Use ↑ ↓ for layers, ← → for tokens, Space to play and R to recenter. On touchscreens use two fingers to zoom and pan.</p>
     <p><b>Read the graph</b> · Each point is a routed expert. Color shows its highest selection rate across samples. Size follows usage in the current filter. Mint rings trace the current token. The larger reticle marks your selection.</p>
-    <p><b>Connections</b> · In Galaxy, the token path links each active expert to the nearest active expert on the next orbit. In the stack, faint lines show frequent co-selections. Bright links lead to the selected expert’s top visible peers. Select a link to follow it. The inspector ranks all peers by shared positions. Hover for φ correlation.</p>
+    <p><b>Connections</b> · In Galaxy, the token path links each active expert to the nearest active expert on the next layer. In the stack, faint lines show frequent co-selections. Bright links lead to the selected expert’s top visible peers. Select a link to follow it. The inspector ranks all peers by shared positions. Hover for φ correlation.</p>
     <p>This recorded Qwen4 trace contains expert routing, not individual neuron activations. Co-selection does not establish a causal connection. Sample rates describe single documents.</p>`);
   const unsupported = (msg) =>
     show(

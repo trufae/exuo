@@ -108,25 +108,28 @@ test('two pinches translate, rotate and scale without a release click', () => {
   );
 });
 
-test('galaxy contains the full trace and keeps its orbits fixed as focus changes', () => {
+test('galaxy separates all 40 decks and opens space around the active layer', () => {
   const t = trace();
   const g = new Graph(new T.Scene(), t);
   assert.equal(g.visible.size, 10240);
   assert.equal(g.points.geometry.attributes.position.count, t.count);
-  const orbitCounts = new Uint16Array(t.layers);
+  const counts = new Uint16Array(t.layers);
   for (const [id, { p }] of g.visible) {
     const layer = Math.floor(id / t.width);
-    assert.equal(Math.floor((p.x ** 2 + p.z ** 2) * t.layers), layer);
-    orbitCounts[layer]++;
+    assert.ok(Math.abs(p.y - g.heights[layer]) < 0.007);
+    counts[layer]++;
   }
-  assert.ok(orbitCounts.every((n) => n === 256));
-  const position = g.visible.get(0).p.clone();
+  assert.ok(counts.every((n) => n === 256));
+  assert.ok(g.heights.at(-1) - g.heights[0] > 1.6);
+  assert.ok(g.heights.every((y, l) => l === 0 || y - g.heights[l - 1] > 0.03));
+  assert.ok(g.heights[t.layer + 1] - g.heights[t.layer - 1] > 0.23);
   for (const layer of [0, 39]) {
     t.action('layer', layer);
     g.rebuild();
     assert.equal(g.visible.size, t.count);
     assert.equal(g.content.position.y, 0);
-    assert.deepEqual(g.visible.get(0).p, position);
+    g.tick(1, 1);
+    assert.ok(Math.abs(g.visible.get(0).p.y - g.heights[0]) < 0.007);
     assert.equal(g.points.geometry.attributes.kind.array.filter((k) => k > 0).length, 320);
     assert.equal(g.paths.length, 14);
   }
@@ -147,4 +150,68 @@ test('galaxy contains the full trace and keeps its orbits fixed as focus changes
     assert.ok(g.visible.has(id));
     assert.ok(!t.solo || !t.galaxy);
   }
+});
+
+test('two pinches can complete full yaw, pitch and roll turns without moving the center', () => {
+  for (const axis of [v(0, 1), v(1, 0), v(0, 0, 1)]) {
+    const graph = { root: new T.Group(), moved: new Map() };
+    const center = v(0, 1.3, -1);
+    graph.root.position.copy(center);
+    const gestures = new Gestures(graph, () => assert.fail('rotation triggered another action'));
+    for (let i = 0; i <= 180; i++) {
+      const expected = new T.Quaternion().setFromAxisAngle(axis, (i * Math.PI) / 90);
+      const hand = (x) => ({
+        pos: v(x, 0)
+          .applyQuaternion(expected)
+          .add(v(0, 1.2, -0.4)),
+        wrist: v(0, 0, -1).applyQuaternion(expected),
+        down: true,
+      });
+      gestures.update(
+        new Map([
+          ['left', hand(-0.15)],
+          ['right', hand(0.15)],
+        ]),
+      );
+      assert.ok(graph.root.quaternion.angleTo(expected) < 0.06);
+      assert.ok(graph.root.position.distanceTo(center) < 1e-6);
+      assert.ok(Math.abs(graph.root.scale.x - 1) < 1e-6);
+    }
+  }
+});
+
+test('one hand can regrip and pitch the network through a full turn', () => {
+  const graph = { root: new T.Group(), moved: new Map(), right: v(1, 0) };
+  const gestures = new Gestures(graph, () => assert.fail('turn caused a layer change'));
+  const hand = (z, down) => gestures.update(new Map([['left', { pos: v(0, 0, z), down }]]));
+  for (let i = 0; i < 4; i++) {
+    hand(0, true);
+    for (let j = 0; j < 20; j++) hand(Math.PI / 20, true);
+    hand(Math.PI / 20, false);
+    const expected = new T.Quaternion().setFromAxisAngle(v(1, 0), ((i + 1) * Math.PI) / 2);
+    assert.ok(graph.root.quaternion.angleTo(expected) < 0.001);
+  }
+});
+
+test('matching experts move smoothly across views and interrupted transitions', () => {
+  const t = trace(),
+    g = new Graph(new T.Scene(), t);
+  const id = t.id;
+  const drawn = () =>
+    new T.Vector3().fromBufferAttribute(g.points.geometry.attributes.position, id - g.points.first);
+  const original = drawn();
+  t.action('galaxy');
+  g.rebuild();
+  assert.ok(drawn().distanceTo(original) < 1e-6);
+  const target = g.visible.get(id).p;
+  g.tick(0.39, 0.39);
+  const middle = drawn();
+  assert.ok(middle.distanceTo(original.clone().lerp(target, 0.5)) < 1e-5);
+  t.action('galaxy');
+  g.rebuild();
+  assert.ok(drawn().distanceTo(middle) < 1e-6);
+  g.tick(2, 1);
+  assert.ok(drawn().distanceTo(original) < 1e-6);
+  assert.equal(g.motion, null);
+  assert.equal(g.content.children.length, 4);
 });
