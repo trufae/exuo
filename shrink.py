@@ -54,13 +54,16 @@ def run(args):
                     "GGUF --keep-text requires a matching --tokenizer FILE"
                 )
         tok = Tokenizer.from_file(str(path))
+        # Inspect the entire file even when the tokenizer stores inference limits.
+        tok.no_truncation()
+        tok.no_padding()
         if args.source.is_file():
             args.calibration_vocab = tok.get_vocab()
         observed = set()
         for path in files:
             observed.update(
                 tok.encode(
-                    path.read_text(encoding="utf-8"), add_special_tokens=False
+                    path.read_bytes().decode("utf-8"), add_special_tokens=False
                 ).ids
             )
         args.keep_ids.extend(sorted(observed))

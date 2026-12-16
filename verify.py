@@ -85,10 +85,13 @@ def check_fast_tokenizer(source, output, ids, texts):
     if text["vocab_size"] != len(ids) or config.get("vocab_size", len(ids)) != len(ids):
         raise ValueError("inconsistent config vocab_size")
     if texts:
+        for tokenizer in (old, new):
+            tokenizer.no_truncation()
+            tokenizer.no_padding()
         before = after = same = 0
         missing = set()
         for path in texts:
-            sample = path.read_text(encoding="utf-8")
+            sample = path.read_bytes().decode("utf-8")
             full = old.encode(sample, add_special_tokens=False).ids
             small = new.encode(sample, add_special_tokens=False).ids
             before += len(full)

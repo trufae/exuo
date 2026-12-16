@@ -193,6 +193,22 @@ class Checkpoint(unittest.TestCase):
         self.assertNotIn(self.vocab[encoded("Ж")], mapping)
         verify(self.src, self.out, True, [corpus])
 
+    def test_keep_text_reads_past_inference_limit(self):
+        self.safe()
+        path = self.src / "tokenizer.json"
+        tok = Tokenizer.from_file(str(path))
+        tok.enable_truncation(max_length=2)
+        tok.enable_padding(length=4, pad_id=self.eos, pad_token="<end>")
+        tok.save(str(path))
+        corpus = self.root / "example.txt"
+        corpus.write_bytes("JET\r\n中".encode())
+        self.args.keep_text = [corpus]
+        self.assertEqual(run(self.args)["observed_ids"], 4)
+        result = Tokenizer.from_file(str(self.out / "tokenizer.json"))
+        self.assertIsNotNone(result.token_to_id(encoded("中")))
+        self.assertEqual(result.truncation["max_length"], 2)
+        self.assertEqual(result.padding["length"], 4)
+
     def test_removed_id_report_excludes_padding(self):
         self.safe()
         self.args.removed_ids_only = True
