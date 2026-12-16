@@ -1,0 +1,11 @@
+Yesterday our team replaced the old database. The new server has twice as much memory and uses less electricity. We want to see whether it also answers questions faster. Please compare the two systems using the same documents, first with a single user and then with several users. Record the time to the first word and the total time for each answer.
+
+A train leaves the central station at nine in the morning. It stops for ten minutes in a small village and then travels for another hour. If the first part of the trip takes thirty minutes, what time does the train arrive at the last station? Show the calculation in two short sentences.
+
+The weather on the coast is often different from the weather in the mountains. In summer, the sea keeps the air cool during the day and warm at night. Why does water change temperature more slowly than dry soil? Explain it to a child using an example from the kitchen.
+
+Write a function that takes a list of words and returns the three most frequent words. Ignore case and punctuation. If two words have the same frequency, sort them alphabetically. Include one test for an empty list and another for a repeated word.
+
+My sister is planning a weekend in the city. She likes bookstores, quiet parks and small restaurants. She does not drive. Suggest a route that starts at the main square, includes lunch and ends at the museum before it closes. Keep the walking distance under five kilometers.
+
+A customer ordered a blue shirt and received a green one. Draft a short, polite email explaining how to return it and when the replacement will arrive. Do not invent an order number or promise a refund.

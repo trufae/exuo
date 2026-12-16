@@ -1,0 +1,11 @@
+Ayer nuestro equipo sustituyó la antigua base de datos. El nuevo servidor tiene el doble de memoria y consume menos electricidad. Queremos saber si también responde más rápido. Compara los dos sistemas usando los mismos documentos, primero con un usuario y luego con varios. Registra el tiempo hasta la primera palabra y el tiempo total de cada respuesta.
+
+Un tren sale de la estación central a las nueve de la mañana. Se detiene diez minutos en un pueblo y luego viaja una hora más. Si la primera parte del viaje dura treinta minutos, ¿a qué hora llega el tren a la última estación? Explica el cálculo en dos frases cortas.
+
+El tiempo en la costa suele ser diferente al de la montaña. En verano, el mar mantiene el aire fresco durante el día y cálido por la noche. ¿Por qué cambia la temperatura del agua más lentamente que la de la tierra seca? Explícaselo a un niño con un ejemplo de la cocina.
+
+Escribe una función que reciba una lista de palabras y devuelva las tres más frecuentes. Ignora las mayúsculas y los signos de puntuación. Si dos palabras tienen la misma frecuencia, ordénalas alfabéticamente. Incluye una prueba con una lista vacía y otra con una palabra repetida.
+
+Mi hermana quiere pasar el fin de semana en la ciudad. Le gustan las librerías, los parques tranquilos y los restaurantes pequeños. No conduce. Sugiere una ruta que empiece en la plaza mayor, incluya el almuerzo y termine en el museo antes de que cierre. El recorrido a pie debe ser inferior a cinco kilómetros.
+
+Un cliente pidió una camisa azul y recibió una verde. Redacta un correo breve y amable para explicarle cómo devolverla y cuándo llegará el reemplazo. No inventes un número de pedido ni prometas un reembolso.
