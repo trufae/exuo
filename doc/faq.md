@@ -55,6 +55,11 @@ so it used about 4.5 times as much context. English and Spanish kept the
 same token counts in the matched samples. A longer sequence can increase
 latency and cache use.
 
+Smaller weight tables can leave space for more simultaneous requests.
+In [the coding tests](coding.md), the compact Gemma GGUF and Q8 cache
+allocated eight 32K slots with fewer total reported buffer bytes than
+the original with four 32K slots and F16 cache.
+
 ## 7. Is code or tool calling affected?
 
 All ASCII merges survive by default. The example profile preserved all
@@ -70,6 +75,8 @@ point. Add character files for other scripts or pass `--keep-ids` for
 specific source tokens. The choice is based on characters. It cannot
 separate all languages sharing a script. Check original IDs and token
 counts with `verify.py --text` for fast tokenizer directories.
+Use `--keep-text` to retain tokens observed in representative source
+files and `--base-limit` to experiment with a smaller coding vocabulary.
 
 ## 9. Which models benefit most?
 

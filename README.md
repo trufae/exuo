@@ -16,6 +16,7 @@ size of the vocabulary tables relative to the rest of the model.
 ## Choosing what to remove
 
 - [Answers to ten deployment questions](doc/faq.md) cover memory, speed, quality and compatibility.
+- [Coding and parallel requests](doc/coding.md) compares vocabulary budgets, F16 and Q8 caches, concurrent slots, longer inputs and exact coding answers.
 - [English, Spanish and code](doc/vocabulary.md) saved 710.52 MiB on the Gemma GGUF and [preserved 16/16 target answers](doc/quality.md) in a small comparison. Seven optional media markers were worth only 41,328 bytes on MLX. Removing unused audio and vision modules saved another 902.53 MiB on disk.
 - [Expert routing](doc/routing.md) measures which experts handle particular tokens in context. [Physical pruning](doc/experts.md) reduced Qwen4 load memory by 2.08 GiB but lost two exact answers. Both expert experiments are opt-in and independent of vocabulary conversion.
 
@@ -53,6 +54,9 @@ Point your runtime at the **new** model and tokenizer together. For GGUF, load
 | `--profile ascii` | ASCII text and code, with byte fallback for accented characters |
 | `--keep-chars FILE` | Extend any profile with characters from a UTF-8 file. Repeat for more files. |
 | `--keep-ids keep.json` | Also retain a JSON array of original IDs, for example tokens from a domain-specific evaluation set |
+| `--keep-text FILE ...` | Protect original tokens observed in UTF-8 code, documentation or other examples. |
+| `--tokenizer FILE` | Required for GGUF with `--keep-text`. Supply a matching fast tokenizer.json. |
+| `--base-limit N` | Experimental. Skip unprotected multi-character pieces containing letters at original ID N and above. This can remove ASCII merges. |
 | `--removed-ids-only` | Print just the removed original token IDs without exporting a checkpoint. |
 | `--mlx-text-only` | Omit Gemma 4 vision and audio modules for MLX-LM text inference. |
 | `--drop-media-tokens` | With the previous flag, remove Gemma 4's seven media markers as well. |
