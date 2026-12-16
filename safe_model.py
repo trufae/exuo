@@ -26,14 +26,22 @@ def tensors(info):
     )
 
 
-def write_shard(plan, source, out):
+def write_shard(plan, source, out, *, renames=None):
     info, base = header(source)
-    if plan.changed.keys().isdisjoint(info):
+    renames = renames or {}
+    if plan.changed.keys().isdisjoint(info) and renames.keys().isdisjoint(info):
         shutil.copyfile(source, out)
         return
+    result = {k: v for k, v in info.items() if k == "__metadata__"}
     offset = 0
     ranges = []
     for name, spec in tensors(info):
+        target = renames.get(name, name)
+        if target is None:
+            continue
+        if target in result:
+            raise ValueError(f"duplicate output tensor {target}")
+        result[target] = spec
         start, stop = spec["data_offsets"]
         ranges.append((name, base + start, stop - start))
         length = stop - start
@@ -42,7 +50,9 @@ def write_shard(plan, source, out):
             length = plan.changed[name] * plan.size
         spec["data_offsets"] = [offset, offset + length]
         offset += length
-    raw = json.dumps(info, separators=(",", ":"), ensure_ascii=False).encode()
+    if not ranges:
+        return
+    raw = json.dumps(result, separators=(",", ":"), ensure_ascii=False).encode()
     raw += b" " * (-len(raw) % 8)
     with source.open("rb") as src, out.open("xb") as dest:
         dest.write(len(raw).to_bytes(8, "little"))
