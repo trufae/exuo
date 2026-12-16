@@ -96,3 +96,23 @@ prompt per export (`¡El pingüino de Córdoba ganó 25€! ✅` with markers,
 IDs, rendered a text chat template and encoded `<|image|>` as four ordinary
 pieces. These checks cover Linux CPU inference. Apple Silicon performance
 remains unmeasured.
+
+### Measuring MLX allocations on the deployment machine
+
+Run each variant in a new process with MLX-LM installed.
+
+```sh
+python bench_mlx.py "$source" --prompt '1+1=' --tokens 3 --repeats 1
+python bench_mlx.py "$out" --prompt '1+1=' --tokens 3 --repeats 1
+```
+
+On Linux ARM with MLX CPU, active allocations immediately after loading
+the [original](../results/speed/mlx-bench.json) were 2,603,981,502 bytes.
+The [text-only model without markers](../results/speed/mlx-nomedia-bench.json)
+used 1,977,702,894 bytes. That is a 597.27 MiB reduction (24.05%). It
+matches the vocabulary weight savings. MLX-LM had already discarded
+the original media towers. These are MLX allocator counters, excluding
+other process memory. Both models generated the same three tokens on
+this raw completion prompt. One cold request during another model's
+startup is inadequate for a throughput claim. Use longer representative
+prompts, more generated tokens and repeated runs for timing on a Mac.

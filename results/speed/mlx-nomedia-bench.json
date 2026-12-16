@@ -1,0 +1,17 @@
+{
+  "device": "Device(cpu, 0)",
+  "load_seconds": 1.528,
+  "active_bytes_after_load": 1977702894,
+  "load_peak_bytes": 1977702894,
+  "requests": [
+    {
+      "text": "1=1",
+      "prompt_tokens": 4,
+      "generated_tokens": 3,
+      "first_ms": 8898.088,
+      "wall_ms": 15698.78,
+      "decode_tps": 0.294,
+      "peak_bytes": 1983918090
+    }
+  ]
+}
