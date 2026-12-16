@@ -10,6 +10,20 @@ from weights import Plan, read_json, write_json
 
 INDEX = "model.safetensors.index.json"
 
+# MLX-LM's Gemma 4 text loader discards these modules in Model.sanitize.
+MEDIA_MODULES = {
+    "audio_tower",
+    "vision_tower",
+    "multi_modal_projector",
+    "embed_audio",
+    "embed_vision",
+    "vision_embedder",
+}
+
+
+def media_tensor(name):
+    return name.removeprefix("model.").partition(".")[0] in MEDIA_MODULES
+
 
 def header(path):
     # Have the reference reader validate offsets, dtypes and physical length.
@@ -67,6 +81,16 @@ def convert(args, out):
     root = args.source
     config = read_json(root / "config.json")
     text = config.get("text_config", config)
+    text_only = getattr(args, "mlx_text_only", False)
+    if text_only:
+        if (
+            config.get("model_type") not in ("gemma4", "gemma4_unified")
+            or text is config
+        ):
+            raise ValueError("--mlx-text-only requires a Gemma 4 MLX directory")
+        config["language_model_only"] = True
+        config.pop("audio_config", None)
+        config.pop("vision_config", None)
     rows = text["vocab_size"]
     ple = bool(text.get("ngram_vocab_size_base") or text.get("ple_layer_ids"))
     if ple and config.get("model_type") != "qwen4_moe":
@@ -86,7 +110,7 @@ def convert(args, out):
         )
     configs = {"config.json": config}
     names = ["generation_config.json", "hf_quant_config.json", "quantize_config.json"]
-    if not ple:
+    if not ple and not text_only:
         names += [
             "processor_config.json",
             "preprocessor_config.json",
@@ -135,6 +159,7 @@ def convert(args, out):
             "expected one safetensors file or a model.safetensors.index.json"
         )
     found = {}
+    omitted = {}
     for shard in shards:
         info, _ = header(shard)
         for name, spec in tensors(info):
@@ -144,6 +169,12 @@ def convert(args, out):
                 raise ValueError("unsupported hashed embeddings")
             found[name] = shard.name
             start, end = spec["data_offsets"]
+            if text_only and media_tensor(name):
+                omitted[name] = None
+                plan.total += end - start
+                plan.saved += end - start
+                plan.omitted_bytes += end - start
+                continue
             plan.tensor(name, spec["shape"], end - start)
     if index and found != index["weight_map"]:
         raise ValueError("shard index does not match the checkpoint")
@@ -181,8 +212,10 @@ def convert(args, out):
         for path in (tokenizer / "chat_templates").glob("*.jinja"):
             shutil.copyfile(path, out / "chat_templates" / path.name)
     if index:
+        for name in omitted:
+            del index["weight_map"][name]
         index.setdefault("metadata", {})["total_size"] = plan.total - plan.saved
         write_json(out / INDEX, index)
     for shard in shards:
-        write_shard(plan, shard, out / shard.name)
+        write_shard(plan, shard, out / shard.name, renames=omitted)
     return plan

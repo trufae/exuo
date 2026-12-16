@@ -35,6 +35,7 @@ class Plan:
         self.rows = rows
         self.size = len(selection.ids)
         self.changed = {}
+        self.omitted_bytes = 0
         self.total = 0
         self.saved = 0
         self.format = fmt
@@ -89,7 +90,7 @@ class Plan:
             {"lm_head", "embed_out", "output", "output_projection"}
         ):
             raise ValueError("could not identify the untied output head")
-        if self.size == self.rows:
+        if self.size == self.rows and not self.omitted_bytes:
             raise ValueError("selection removes no rows")
 
     def report(self):
@@ -120,6 +121,7 @@ class Plan:
             "removed_percent": round(100 * (1 - self.size / self.rows), 3),
             "original_tensor_bytes": self.total,
             "saved_tensor_bytes": self.saved,
+            "omitted_multimodal_bytes": self.omitted_bytes,
             "compact_tensor_bytes": self.total - self.saved,
             "saved_tensor_percent": round(100 * self.saved / self.total, 3),
             "saved_bytes_per_full_head_scan": head_width * (self.rows - self.size),

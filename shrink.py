@@ -14,6 +14,8 @@ def run(args):
     if args.source.is_dir():
         from safe_model import convert
     elif args.source.suffix.lower() == ".gguf" and args.source.is_file():
+        if getattr(args, "mlx_text_only", False):
+            raise ValueError("--mlx-text-only requires a Gemma 4 MLX directory")
         from gguf_model import convert
     else:
         raise ValueError("expected a local safetensors directory or a .gguf file")
@@ -89,6 +91,11 @@ def main():
     )
     parser.add_argument(
         "--qwen4-ple", action="store_true", help="export for the Qwen4 vLLM adapter"
+    )
+    parser.add_argument(
+        "--mlx-text-only",
+        action="store_true",
+        help="omit unused Gemma 4 vision and audio weights for MLX-LM text inference",
     )
     args = parser.parse_args()
     try:

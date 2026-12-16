@@ -114,6 +114,17 @@ def verify(source, output, full=False, texts=()):
     else:
         check_fast_tokenizer(source, output, ids, texts)
         a, b = dict(safetensors(source)), dict(safetensors(output))
+        if meta.get("omitted_multimodal_bytes"):
+            from safe_model import media_tensor
+
+            if read_json(source / "config.json").get("model_type") not in (
+                "gemma4",
+                "gemma4_unified",
+            ):
+                raise ValueError("unexpected multimodal omission")
+            removed = sum(a.pop(name)[2].size for name in list(a) if media_tensor(name))
+            if removed != meta["omitted_multimodal_bytes"]:
+                raise ValueError("multimodal byte count mismatch")
     changed = meta["bytes_per_row"]
     if a.keys() != b.keys() or not changed.keys() <= a.keys():
         raise ValueError("tensor name mismatch")

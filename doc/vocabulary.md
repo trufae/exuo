@@ -53,3 +53,26 @@ establish a prefill benefit on long contexts. Prompt milliseconds measure
 server processing. To measure time to first streamed token on vLLM,
 `python bench_stream.py` reports the first event, last event and intervening
 rate over 48 tokens, ignoring EOS. It checks for one event per token.
+
+## Gemma 4 text-only MLX export
+
+```sh
+python shrink.py "$source" "$out" --profile ascii --keep-chars examples/es-code.txt --mlx-text-only
+python verify.py "$source" "$out" --full --text examples/routes/en.txt examples/routes/es.txt \
+    --mlx-prompt '¡El pingüino de Córdoba ganó 25€! ✅'
+```
+
+This opt-in path removes the Gemma 4 vision and audio towers and their
+projectors, skips the processor configs and keeps the text model. The
+[4-bit export](../results/gemma4-mlx-text.json) removed 902.53 MiB of
+media weights plus 597.23 MiB of vocabulary weights. Tensor bytes fell
+from 3,550,352,326 to 1,977,744,102 (44.29%). MLX-LM 0.32.2's text
+loader already discards the towers during loading. Expect the extra
+902.53 MiB benefit on disk, with little effect on steady-state text
+inference memory. Use the original with multimodal inputs.
+
+The English and Spanish passages used 330 and 380 tokens respectively
+on both the original and the smaller vocabulary. The Chinese sample
+expanded from 332 to 1,509 tokens. An unchanged context limit therefore
+holds much less Chinese text. All three tokenizers round-tripped the
+short strings `苹果`, `北京欢迎你`, `Спасибо` and `Καλημέρα`.

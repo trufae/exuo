@@ -193,6 +193,42 @@ class Checkpoint(unittest.TestCase):
         )
         verify(self.src, self.out, True)
 
+    def test_mlx_text_only(self):
+        media = np.ones((3, 4), dtype=np.float32)
+        self.safe(
+            extra={
+                "model.audio_tower.layer.weight": media,
+                "vision_tower.bias": media,
+                "embed_vision.weight": media,
+                "layer.embed_audio.weight": media,
+            },
+            split=True,
+        )
+        self.args.mlx_text_only = True
+        report = run(self.args)
+        self.assertEqual(report["omitted_multimodal_bytes"], 3 * media.nbytes)
+        index = read_json(self.out / "model.safetensors.index.json")
+        self.assertNotIn("vision_tower.bias", index["weight_map"])
+        self.assertIn("layer.embed_audio.weight", index["weight_map"])
+        self.assertEqual(
+            index["metadata"]["total_size"], report["compact_tensor_bytes"]
+        )
+        verify(self.src, self.out, True)
+        meta = read_json(self.out / "decn.json")
+        meta["omitted_multimodal_bytes"] += 1
+        write_json(self.out / "decn.json", meta)
+        with self.assertRaisesRegex(ValueError, "multimodal byte count"):
+            verify(self.src, self.out, True)
+
+    def test_text_only_wrong_architecture(self):
+        self.safe()
+        config = read_json(self.src / "config.json")
+        config["model_type"] = "other"
+        write_json(self.src / "config.json", config)
+        self.args.mlx_text_only = True
+        with self.assertRaisesRegex(ValueError, "Gemma 4"):
+            run(self.args)
+
     def test_unknown_axis(self):
         self.safe(extra={"mystery": np.zeros((7, self.rows), dtype=np.float16)})
         with self.assertRaisesRegex(ValueError, "unknown vocabulary axis"):
