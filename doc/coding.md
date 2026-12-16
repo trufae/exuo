@@ -57,6 +57,23 @@ point effects and cache precision can all change outputs. Each row is
 one run. Several runs overlapped other tests, so wall times in the
 [raw reports](../results/capacity/) should not be used to rank speed.
 
+## Retrieval from long inputs
+
+I put a different ten-character build tag into each generated Python
+module. Each slot got one module, with its tag placed at a different
+depth. The prompt asks for just the tag. Four slots place the tags at
+roughly 12.5%, 37.5%, 62.5% and 87.5% of the function list. The input
+counts below include chat framing. This checks retrieval amid repetitive
+code. It leaves questions about cross-file reasoning, debugging and
+correctly editing a large repository open.
+
+| Model and cache | Busy slots × capacity | Total prompt tokens | Exact tags | All buffers MiB |
+|---|---:|---:|---:|---:|
+| [Original F16](../results/capacity/lookup-base-4-1700-f16.json) | 4 × 32K | 110,654 | 4/4 | 4,186.77 |
+| [ASCII + example Q8](../results/capacity/lookup-gemma.gguf-es-4-1700-q8_0.json) | 4 × 32K | 110,654 | 4/4 | 3,199.30 |
+| [ASCII + example Q8](../results/capacity/lookup-gemma.gguf-es-8-1700-q8_0.json) | 8 × 32K | 221,308 | 8/8 | 3,891.18 |
+| [ASCII + example Q8](../results/capacity/lookup-gemma.gguf-es-4-3200-q8_0.json) | 4 × 64K | 211,977 | 4/4 | 3,927.30 |
+
 ## Smaller coding vocabularies
 
 I protected 1,493 distinct token IDs from eight Python files using
@@ -103,6 +120,12 @@ python verify.py "$gguf" "$work/es" --full
 python bench_capacity.py "$gguf" --parallel 4 --context 32768 --cache f16
 python bench_capacity.py "$work/es/model.gguf" --parallel 8 --context 32768 --cache q8_0
 python bench_capacity.py "$work/es/model.gguf" --parallel 4 --context 65536 --cache q8_0
+
+# Test actual long prompts. Increase the HTTP timeout for slower machines.
+python bench_capacity.py "$gguf" --parallel 4 --code-lines 1700 --timeout 600
+python bench_capacity.py "$work/es/model.gguf" --parallel 4 --code-lines 1700 --cache q8_0 --timeout 600
+python bench_capacity.py "$work/es/model.gguf" --parallel 8 --code-lines 1700 --cache q8_0 --timeout 600
+python bench_capacity.py "$work/es/model.gguf" --parallel 4 --context 65536 --code-lines 3200 --cache q8_0 --timeout 600
 
 mkdir "$work/code" "$work/heldout"
 for f in vocabulary shrink safe_model weights gguf_model verify experts test_decn; do
