@@ -1,0 +1,290 @@
+[
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "ZX-57-LB",
+    "finish": "stop",
+    "tokens": 7,
+    "seconds": 2.45,
+    "case": 0
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "Málaga",
+    "finish": "stop",
+    "tokens": 3,
+    "seconds": 0.547,
+    "case": 1
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "**4**",
+    "finish": "stop",
+    "tokens": 4,
+    "seconds": 0.675,
+    "case": 2
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "397",
+    "finish": "stop",
+    "tokens": 4,
+    "seconds": 0.66,
+    "case": 3
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "ofil",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.422,
+    "case": 4
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "El niño y el árbol",
+    "finish": "stop",
+    "tokens": 6,
+    "seconds": 0.912,
+    "case": 5
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "2024-02-29",
+    "finish": "stop",
+    "tokens": 11,
+    "seconds": 1.508,
+    "case": 6
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "abcabcabc",
+    "finish": "stop",
+    "tokens": 4,
+    "seconds": 0.664,
+    "case": 7
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "dceo",
+    "finish": "stop",
+    "tokens": 3,
+    "seconds": 0.533,
+    "case": 8
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "**9**",
+    "finish": "stop",
+    "tokens": 4,
+    "seconds": 0.665,
+    "case": 9
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "2",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.415,
+    "case": 10
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "Md",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.412,
+    "case": 11
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "6",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.412,
+    "case": 12
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "00:27",
+    "finish": "stop",
+    "tokens": 6,
+    "seconds": 0.969,
+    "case": 13
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "**acmo**\n\nHere's why:\n- `set(\"comma\")` removes duplicates, giving `{'c', 'o', 'm', 'a'}`\n- `sorted(...)` returns `['a', ",
+    "finish": "stop",
+    "tokens": 94,
+    "seconds": 11.638,
+    "case": 14
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "**4**\n\nLos elementos distintos son: **3, 5, 1, 7, 9** — espera, déjame contar de nuevo:\n\n- 3\n- 5\n- 1\n- 7\n- 9\n\nSon **5** ",
+    "finish": "stop",
+    "tokens": 63,
+    "seconds": 7.827,
+    "case": 15
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "ZX-57-LB",
+    "finish": "stop",
+    "tokens": 57,
+    "seconds": 7.111,
+    "case": 0
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "Málaga",
+    "finish": "stop",
+    "tokens": 9,
+    "seconds": 1.266,
+    "case": 1
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "4",
+    "finish": "stop",
+    "tokens": 29,
+    "seconds": 3.667,
+    "case": 2
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "397",
+    "finish": "stop",
+    "tokens": 44,
+    "seconds": 5.542,
+    "case": 3
+  },
+  {
+    "mode": "low",
+    "exact": false,
+    "answer": "ofile",
+    "finish": "stop",
+    "tokens": 68,
+    "seconds": 8.491,
+    "case": 4
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "El niño y el árbol",
+    "finish": "stop",
+    "tokens": 21,
+    "seconds": 2.75,
+    "case": 5
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "2024-02-29",
+    "finish": "stop",
+    "tokens": 55,
+    "seconds": 6.911,
+    "case": 6
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "abcabcabc",
+    "finish": "stop",
+    "tokens": 19,
+    "seconds": 2.568,
+    "case": 7
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "oue",
+    "finish": "stop",
+    "tokens": 62,
+    "seconds": 8.051,
+    "case": 8
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "35",
+    "finish": "stop",
+    "tokens": 34,
+    "seconds": 4.512,
+    "case": 9
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "2",
+    "finish": "stop",
+    "tokens": 18,
+    "seconds": 2.475,
+    "case": 10
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "dra",
+    "finish": "stop",
+    "tokens": 91,
+    "seconds": 11.843,
+    "case": 11
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "6",
+    "finish": "stop",
+    "tokens": 15,
+    "seconds": 2.075,
+    "case": 12
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "00:27",
+    "finish": "stop",
+    "tokens": 50,
+    "seconds": 6.538,
+    "case": 13
+  },
+  {
+    "mode": "low",
+    "exact": false,
+    "answer": "`a-c-m-o`",
+    "finish": "stop",
+    "tokens": 55,
+    "seconds": 7.17,
+    "case": 14
+  },
+  {
+    "mode": "low",
+    "exact": true,
+    "answer": "5",
+    "finish": "stop",
+    "tokens": 92,
+    "seconds": 11.758,
+    "case": 15
+  }
+]

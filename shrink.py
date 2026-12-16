@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Compact a local model. Omit OUTPUT for a read-only estimate."""
+
+import argparse
+import json
+import tempfile
+from pathlib import Path
+
+from weights import read_json, write_json
+
+
+def run(args):
+    args = argparse.Namespace(**vars(args))
+    if args.source.is_dir():
+        from safe_model import convert
+    elif args.source.suffix.lower() == ".gguf" and args.source.is_file():
+        from gguf_model import convert
+    else:
+        raise ValueError("expected a local safetensors directory or a .gguf file")
+    args.keep_ids = read_json(args.keep_ids) if args.keep_ids else []
+    if not isinstance(args.keep_ids, list) or any(
+        type(i) is not int for i in args.keep_ids
+    ):
+        raise ValueError(
+            "--keep-ids expects a JSON array of original integer token IDs"
+        )
+
+    def build(out):
+        plan = convert(args, out)
+        summary = dict(profile=args.profile, **plan.report())
+        if out:
+            write_json(
+                out / "decn.json",
+                dict(
+                    **summary,
+                    new_to_old=plan.sel.ids,
+                    old_to_new=[plan.sel.mapping.get(i, -1) for i in range(plan.rows)],
+                ),
+            )
+        return summary
+
+    dest = args.output
+    if not dest:
+        return build(None)
+    if dest.exists() or dest.is_symlink():
+        raise ValueError("output must be a new directory")
+    if args.source.is_dir() and dest.resolve().is_relative_to(args.source.resolve()):
+        raise ValueError("output must be outside the source directory")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".decn-") as tmp:
+        stage = Path(tmp) / "model"
+        stage.mkdir()
+        summary = build(stage)
+        stage.rename(dest)
+    return summary
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "source", type=Path, help="HF / MLX safetensors directory or GGUF file"
+    )
+    parser.add_argument(
+        "output",
+        type=Path,
+        nargs="?",
+        help="new directory for the compact model and ID maps",
+    )
+    parser.add_argument(
+        "--profile",
+        choices=["latin", "thor", "ascii"],
+        default="latin",
+        help="keep Latin letters (default), original Thor ranges or only ASCII merges",
+    )
+    parser.add_argument(
+        "--keep-ids", type=Path, help="also retain IDs in this JSON array"
+    )
+    parser.add_argument(
+        "--qwen4-ple", action="store_true", help="export for the Qwen4 vLLM adapter"
+    )
+    args = parser.parse_args()
+    try:
+        summary = run(args)
+    except (ValueError, KeyError, OSError, TypeError) as e:
+        parser.error(str(e))
+    print(json.dumps(summary, indent=2))
+
+
+if __name__ == "__main__":
+    main()

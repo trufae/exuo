@@ -1,0 +1,146 @@
+[
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "ZX-57-LB",
+    "finish": "stop",
+    "tokens": 7,
+    "seconds": 0.401,
+    "case": 0
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "Málaga",
+    "finish": "stop",
+    "tokens": 3,
+    "seconds": 0.078,
+    "case": 1
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "4",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.063,
+    "case": 2
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "407",
+    "finish": "stop",
+    "tokens": 4,
+    "seconds": 0.089,
+    "case": 3
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "fil",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.064,
+    "case": 4
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "El niño y el árbol",
+    "finish": "stop",
+    "tokens": 6,
+    "seconds": 0.119,
+    "case": 5
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "2024-02-29",
+    "finish": "stop",
+    "tokens": 11,
+    "seconds": 0.172,
+    "case": 6
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "abcabcabc",
+    "finish": "stop",
+    "tokens": 4,
+    "seconds": 0.089,
+    "case": 7
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "oument",
+    "finish": "stop",
+    "tokens": 3,
+    "seconds": 0.073,
+    "case": 8
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "14",
+    "finish": "stop",
+    "tokens": 3,
+    "seconds": 0.074,
+    "case": 9
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "3",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.062,
+    "case": 10
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "dirM",
+    "finish": "stop",
+    "tokens": 4,
+    "seconds": 0.083,
+    "case": 11
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "6",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.062,
+    "case": 12
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "00:27",
+    "finish": "stop",
+    "tokens": 6,
+    "seconds": 0.105,
+    "case": 13
+  },
+  {
+    "mode": "off",
+    "exact": false,
+    "answer": "c,m,o,a",
+    "finish": "stop",
+    "tokens": 8,
+    "seconds": 0.127,
+    "case": 14
+  },
+  {
+    "mode": "off",
+    "exact": true,
+    "answer": "5",
+    "finish": "stop",
+    "tokens": 2,
+    "seconds": 0.063,
+    "case": 15
+  }
+]

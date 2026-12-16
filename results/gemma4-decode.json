@@ -1,0 +1,20 @@
+[
+  {
+    "load_order": ["original", "compact"],
+    "original": {"predicted_tokens": 810, "predicted_ms": 8860.19, "tokens_per_second": 91.42},
+    "compact": {"predicted_tokens": 810, "predicted_ms": 8282.28, "tokens_per_second": 97.80},
+    "requests": 15,
+    "identical_token_sequences": 15,
+    "identical_text": 15,
+    "different_prompts": []
+  },
+  {
+    "load_order": ["compact", "original"],
+    "original": {"predicted_tokens": 810, "predicted_ms": 8853.20, "tokens_per_second": 91.49},
+    "compact": {"predicted_tokens": 810, "predicted_ms": 8308.38, "tokens_per_second": 97.49},
+    "requests": 15,
+    "identical_token_sequences": 15,
+    "identical_text": 15,
+    "different_prompts": []
+  }
+]

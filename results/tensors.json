@@ -1,0 +1,162 @@
+{
+  "gemma4_gguf": {
+    "profile": "latin",
+    "format": "gguf",
+    "original_rows": 262144,
+    "tokenizer_entries": 262144,
+    "merge_dependencies": 0,
+    "kept_rows": 164091,
+    "removed_rows": 98053,
+    "removed_percent": 37.404,
+    "original_tensor_bytes": 3090917516,
+    "saved_tensor_bytes": 688724272,
+    "saved_mib": 656.82,
+    "bytes_per_row": {
+      "per_layer_token_embd.weight": 6160,
+      "token_embd.weight": 864
+    },
+    "requires_qwen4_ple_adapter": false,
+    "missing_source_bytes": []
+  },
+  "gemma4_mlx": {
+    "profile": "latin",
+    "format": "safetensors",
+    "original_rows": 262144,
+    "tokenizer_entries": 262144,
+    "merge_dependencies": 0,
+    "kept_rows": 164091,
+    "missing_source_bytes": [],
+    "removed_rows": 98053,
+    "removed_percent": 37.404,
+    "original_tensor_bytes": 3550352326,
+    "saved_tensor_bytes": 578904912,
+    "saved_mib": 552.09,
+    "bytes_per_row": {
+      "language_model.model.embed_tokens.weight": 768,
+      "language_model.model.embed_tokens_per_layer.biases": 280,
+      "language_model.model.embed_tokens.scales": 48,
+      "language_model.model.embed_tokens_per_layer.scales": 280,
+      "language_model.model.embed_tokens_per_layer.weight": 4480,
+      "language_model.model.embed_tokens.biases": 48
+    },
+    "requires_qwen4_ple_adapter": false
+  },
+  "qwen4_nvfp4": {
+    "profile": "thor",
+    "format": "safetensors",
+    "original_rows": 248320,
+    "tokenizer_entries": 248077,
+    "merge_dependencies": 6,
+    "kept_rows": 140366,
+    "removed_rows": 107954,
+    "removed_percent": 43.474,
+    "original_tensor_bytes": 46861194748,
+    "saved_tensor_bytes": 884359168,
+    "saved_mib": 843.39,
+    "bytes_per_row": {
+      "model.language_model.embed_tokens.weight": 4096,
+      "lm_head.weight": 4096
+    },
+    "requires_qwen4_ple_adapter": true,
+    "missing_source_bytes": []
+  },
+  "smollm2_safetensors": {
+    "profile": "latin",
+    "format": "safetensors",
+    "original_rows": 49152,
+    "tokenizer_entries": 49152,
+    "merge_dependencies": 8,
+    "kept_rows": 48621,
+    "missing_source_bytes": [
+      4,
+      6,
+      19,
+      20,
+      22,
+      29,
+      192,
+      193,
+      241,
+      242,
+      245,
+      246,
+      247,
+      248,
+      249,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255
+    ],
+    "removed_rows": 531,
+    "removed_percent": 1.08,
+    "original_tensor_bytes": 269030016,
+    "saved_tensor_bytes": 611712,
+    "saved_mib": 0.58,
+    "bytes_per_row": {
+      "model.embed_tokens.weight": 1152
+    },
+    "requires_qwen4_ple_adapter": false
+  },
+  "smollm2_gguf": {
+    "profile": "latin",
+    "format": "gguf",
+    "original_rows": 49152,
+    "tokenizer_entries": 49152,
+    "merge_dependencies": 8,
+    "kept_rows": 48621,
+    "missing_source_bytes": [
+      4,
+      6,
+      19,
+      20,
+      22,
+      29,
+      192,
+      193,
+      241,
+      242,
+      245,
+      246,
+      247,
+      248,
+      249,
+      250,
+      251,
+      252,
+      253,
+      254,
+      255
+    ],
+    "removed_rows": 531,
+    "removed_percent": 1.08,
+    "original_tensor_bytes": 103668480,
+    "saved_tensor_bytes": 324972,
+    "saved_mib": 0.31,
+    "bytes_per_row": {
+      "token_embd.weight": 612
+    },
+    "requires_qwen4_ple_adapter": false
+  },
+  "stories15m_gguf": {
+    "profile": "latin",
+    "format": "gguf",
+    "original_rows": 32000,
+    "tokenizer_entries": 32000,
+    "merge_dependencies": 0,
+    "kept_rows": 27440,
+    "missing_source_bytes": [],
+    "removed_rows": 4560,
+    "removed_percent": 14.25,
+    "original_tensor_bytes": 18350208,
+    "saved_tensor_bytes": 2134080,
+    "saved_mib": 2.04,
+    "bytes_per_row": {
+      "token_embd.weight": 162,
+      "output.weight": 306
+    },
+    "requires_qwen4_ple_adapter": false
+  }
+}
