@@ -172,7 +172,7 @@ const data = JSON.parse($('observations').textContent);
 const {layers:L,experts:E,k:K,samples} = data, N=L*E, stride=L*K;
 const number = n => n.toLocaleString('en-US');
 const label = id => 'L'+Math.floor(id/E)+' · E'+id%E;
-const colors = ['#b292ff','#3be4d0','#ff9762','#64a5ff','#fa80bb','#a4e668','#ffd45c'];
+const colors = ['#b292ff','#3be4d0','#ff9762','#64a5ff','#fa80bb','#a4e668','#ffd45c','#61d1ff','#ff6975'];
 const palette = i => i<0 ? '#8596ae' : colors[i%colors.length];
 const peak = new Float64Array(N), rateSum = new Float64Array(N);
 const dominant = new Int32Array(N).fill(-1), visits = new Uint32Array(N);

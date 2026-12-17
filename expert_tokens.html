@@ -85,7 +85,7 @@ function show(row,chosen){
       const [token,piece,total]=sample.pieces[j];
       const chip=add(line,"span",undefined,"piece");
       chip.title="Token "+token;
-      add(chip,"code",JSON.stringify(piece));
+      add(chip,"code",JSON.stringify(piece)).dir="auto";
       add(chip,"small"," "+h+"/"+total);
     }
   }

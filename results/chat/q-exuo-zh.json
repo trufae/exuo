@@ -1,0 +1,34 @@
+[
+  {
+    "group": "chinese",
+    "answer": "The characters � and � are extremely rare CJK ideographs that do not correspond to any standard Chinese word or phrase. They are not used in any recognized vocabulary, and no meaningful English translation can be derived from them.\n\nI cannot provide a valid English word for this combination.",
+    "exact": false,
+    "finish": "stop",
+    "input": 44,
+    "output": 61
+  },
+  {
+    "group": "chinese",
+    "answer": "I don't know what this string of characters means. It appears to be a random sequence of Chinese characters without any coherent meaning. If you have a specific question or need help with something, please use clear and meaningful language so I can provide proper assistance.",
+    "exact": false,
+    "finish": "stop",
+    "input": 72,
+    "output": 52
+  },
+  {
+    "group": "chinese",
+    "answer": "Thank you",
+    "exact": false,
+    "finish": "stop",
+    "input": 38,
+    "output": 3
+  },
+  {
+    "group": "chinese",
+    "answer": "北京欢迎你",
+    "exact": true,
+    "finish": "stop",
+    "input": 51,
+    "output": 16
+  }
+]

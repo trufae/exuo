@@ -1,0 +1,82 @@
+[
+  {
+    "group": "arabic",
+    "answer": "book",
+    "exact": false,
+    "finish": "stop",
+    "input": 47,
+    "output": 2
+  },
+  {
+    "group": "arabic",
+    "answer": "water",
+    "exact": false,
+    "finish": "stop",
+    "input": 39,
+    "output": 2
+  },
+  {
+    "group": "arabic",
+    "answer": "صباح الخير",
+    "exact": true,
+    "finish": "stop",
+    "input": 52,
+    "output": 20
+  },
+  {
+    "group": "hindi",
+    "answer": "The text \"सेब\" appears to be using characters from the **Samaritan script** (Unicode block U+08A0–U+08FF), not Devanagari/Hindi script. These are not standard Hindi (Devanagari) characters.",
+    "exact": false,
+    "finish": "length",
+    "input": 46,
+    "output": 64
+  },
+  {
+    "group": "hindi",
+    "answer": "pani",
+    "exact": false,
+    "finish": "stop",
+    "input": 41,
+    "output": 2
+  },
+  {
+    "group": "hindi",
+    "answer": "The given text \"[सपरभात]\" contains characters from the **Vai syllabary**, which is an indigenous writing system used primarily in West Africa (especially Liberia and Sierra Leone) to write the Vai language. Here's a breakdown of what",
+    "exact": false,
+    "finish": "length",
+    "input": 57,
+    "output": 64
+  },
+  {
+    "group": "chinese",
+    "answer": "This doesn't appear to be a standard Chinese word or phrase. The characters � and � are extremely rare, non-standard characters that don't form a recognized term in Chinese. I'm unable to identify a reliable English translation for this string.\n\nIf you could provide more context about where you encountered this",
+    "exact": false,
+    "finish": "length",
+    "input": 44,
+    "output": 64
+  },
+  {
+    "group": "chinese",
+    "answer": "The text you provided appears to be a sequence of unusual or rare Chinese characters, possibly used in a specific context like a code, a cipher, or a creative writing exercise. If you have a specific question about these characters or need help with something related, feel free to clarify, and I'll do my best to assist",
+    "exact": false,
+    "finish": "length",
+    "input": 72,
+    "output": 64
+  },
+  {
+    "group": "chinese",
+    "answer": "Thank you!  thanks for the question.\n\nThe translation of \"thank you\" to simplified Chinese is:\n\n**Thank you**\n\nWait, let me provide the correct answer:\n\n**Thank you**\n\nThe simplified Chinese translation of \"thank you\" is:\n\n**Thank you**\n\nI apologize for the",
+    "exact": false,
+    "finish": "length",
+    "input": 38,
+    "output": 64
+  },
+  {
+    "group": "chinese",
+    "answer": "北京欢迎你",
+    "exact": true,
+    "finish": "stop",
+    "input": 51,
+    "output": 16
+  }
+]

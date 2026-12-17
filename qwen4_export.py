@@ -11,6 +11,7 @@ import tempfile
 import numpy as np
 
 import ple_nvfp4 as ple
+from qwen4_chars import MODES, character_ids
 
 from compare_routes import counts_for
 from experts import ExpertPlan, EXPERT, ROUTER
@@ -59,6 +60,20 @@ def survivors(trace, layers, count, k, threshold=80):
         "retained_choices": int(retained.sum()),
         "displaced_excluded": int(excluded[drop].sum()),
         "excluded_choices": int(excluded.sum()),
+    }
+
+
+def held_out_stats(sample, ids, count, k):
+    counts = counts_for(sample, "qwen4_moe", len(ids), count, k)
+    dropped = np.ones(counts.shape, dtype=bool)
+    for layer, kept in enumerate(ids):
+        dropped[layer, kept] = False
+    affected = (dropped * counts).sum(axis=1)
+    return {
+        "displaced_held_out": int(affected.sum()),
+        "held_out_choices": int(counts.sum()),
+        "worst_layer": int(affected.argmax()),
+        "worst_layer_displaced": int(affected.max()),
     }
 
 
@@ -136,7 +151,14 @@ def write_draft(source, dest, config, selection, original_rows):
     write_shard(rows, path, dest / path.name, row_counts=rows.lengths)
 
 
-def build(source, draft, trace, dest, threshold=80, fp4=False):
+def check_removed_ids(trace, removed):
+    if "removed_ids_sha256" in trace:
+        digest = sha256(json.dumps(sorted(removed), separators=(",", ":")).encode())
+        if digest.hexdigest() != trace["removed_ids_sha256"]:
+            raise ValueError("calibration does not match removed token IDs")
+
+
+def build(source, draft, trace, dest, threshold=80, fp4=False, characters="none"):
     inventory = ExpertPlan(source)
     if trace["revision"] != source.name:
         raise ValueError("route trace does not match target revision")
@@ -149,12 +171,13 @@ def build(source, draft, trace, dest, threshold=80, fp4=False):
     args = argparse.Namespace(
         source=source,
         qwen4_ple=True,
-        keep_ids=[],
+        keep_ids=character_ids(source, characters),
         keep_chars=set(),
         profile="latin",
         base_limit=None,
     )
     plan = convert(args, target, metadata_only=True)
+    check_removed_ids(trace, plan.sel.removed_ids)
     config = read_json(target / "config.json")
     draft_config = read_json(draft / "config.json")
     # This row is outside the tokenizer. Keep it as a reserved embedding and
@@ -193,6 +216,7 @@ def build(source, draft, trace, dest, threshold=80, fp4=False):
         target / "decn.json",
         dict(
             profile="latin",
+            keep_characters=characters,
             original_rows=plan.rows,
             kept_rows=size,
             requires_qwen4_ple_adapter=True,
@@ -246,6 +270,7 @@ def build(source, draft, trace, dest, threshold=80, fp4=False):
         ),
     )
     return dict(
+        keep_characters=characters,
         ple_dtype="nvfp4" if fp4 else "fp8",
         target_revision=source.name,
         draft_revision=draft.name,
@@ -271,6 +296,11 @@ def main():
         help="print cutoff statistics without any checkpoints or GPU",
     )
     parser.add_argument(
+        "--held-out",
+        type=Path,
+        help="with --plan, count displaced choices on an independent routes.py profile",
+    )
+    parser.add_argument(
         "--verify",
         action="store_true",
         help="compare every retained tensor before publishing",
@@ -282,6 +312,12 @@ def main():
         help="remove experts strictly above this percent (0..100), default 80",
     )
     parser.add_argument(
+        "--keep-characters",
+        choices=MODES,
+        default="none",
+        help="extend Latin with Arabic, Devanagari and common Han (common) or all single letters and marks (all)",
+    )
+    parser.add_argument(
         "--ple-nvfp4",
         action="store_true",
         help="lossy E2M1 compression of the FP8 n-gram table",
@@ -290,12 +326,21 @@ def main():
     if not 0 <= args.threshold <= 100:
         parser.error("--threshold must be an integer from 0 to 100")
     if args.plan:
-        if any(getattr(args, key) for key in paths) or args.verify or args.ple_nvfp4:
-            parser.error("--plan accepts a trace and --threshold only")
+        if (
+            any(getattr(args, key) for key in paths)
+            or args.verify
+            or args.ple_nvfp4
+            or args.keep_characters != "none"
+        ):
+            parser.error("--plan accepts a trace, --held-out and --threshold only")
         data = read_json(args.plan)
         ids, stats = survivors(data, 40, 256, 8, args.threshold)
+        if args.held_out:
+            stats.update(held_out_stats(read_json(args.held_out), ids, 256, 8))
         print(json.dumps(dict(**stats, kept_by_layer=list(map(len, ids))), indent=2))
         return
+    if args.held_out:
+        parser.error("--held-out requires --plan")
     if not all(getattr(args, key) for key in paths):
         parser.error("expected SOURCE DRAFT TRACE OUTPUT or --plan TRACE")
     out = args.output
@@ -318,6 +363,7 @@ def main():
             stage,
             args.threshold,
             args.ple_nvfp4,
+            args.keep_characters,
         )
         report["trace_sha256"] = sha256(args.trace.read_bytes()).hexdigest()
         write_json(stage / "exuo.json", report)

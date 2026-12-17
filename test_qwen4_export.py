@@ -8,7 +8,8 @@ import ple_nvfp4 as ple
 
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers
 
-from qwen4_export import build, CODEBOOKS, survivors
+from qwen4_chars import extra_ids
+from qwen4_export import build, check_removed_ids, CODEBOOKS, held_out_stats, survivors
 from safe_model import INDEX, header
 import test_decn
 import test_experts
@@ -26,6 +27,42 @@ def sample():
 
 
 class Export(unittest.TestCase):
+    def test_character_selection(self):
+        symbols = ["中", "ع", "ि", "क", "字", "中文", "Ж", "한", "ป", "😀"]
+        vocab = {test_decn.encoded(c): i for i, c in enumerate(symbols)}
+        vocab[test_decn.encoded("中")[:2]] = 10
+        self.assertEqual(extra_ids(vocab, "none"), [])
+        self.assertEqual(extra_ids(vocab, "common"), [0, 1, 2, 3, 4, 10])
+        self.assertEqual(extra_ids(vocab, "all"), [0, 1, 2, 3, 4, 6, 7, 8])
+        with self.assertRaises(ValueError):
+            extra_ids(vocab, "bad")
+
+    def test_exact_calibration(self):
+        trace = {"removed_ids_sha256": sha256(b"[1,10]").hexdigest()}
+        check_removed_ids(trace, [10, 1])
+        with self.assertRaisesRegex(ValueError, "removed token IDs"):
+            check_removed_ids(trace, [10, 2])
+
+    def test_held_out(self):
+        ids, _ = survivors(sample(), 2, 4, 2)
+        data = dict(
+            counts=[[1, 0, 0, 1], [1, 1, 0, 0]],
+            top_k=2,
+            model_type="qwen4_moe",
+            positions=1,
+        )
+        self.assertEqual(
+            held_out_stats(data, ids, 4, 2),
+            {
+                "displaced_held_out": 3,
+                "held_out_choices": 4,
+                "worst_layer": 1,
+                "worst_layer_displaced": 2,
+            },
+        )
+        with self.assertRaisesRegex(ValueError, "route counts"):
+            held_out_stats(data, ids, 4, 1)
+
     def test_strict_cutoff(self):
         # 8 of 10 is exactly 80% and stays. No forced per-layer quota.
         ids, report = survivors(sample(), 2, 4, 2)
@@ -76,7 +113,10 @@ class Export(unittest.TestCase):
     def test_requantized_export(self):
         self.combined(fp4=True, threshold=95)
 
-    def combined(self, fp4=False, threshold=80):
+    def test_character_export(self):
+        self.combined(characters="common")
+
+    def combined(self, fp4=False, threshold=80, characters="none"):
         fixture = test_experts.Prune()
         self.addCleanup(fixture.doCleanups)
         fixture.setUp()
@@ -140,7 +180,11 @@ class Export(unittest.TestCase):
         trace = source.parent / "trace.json"
         write_json(trace, sample())
         out.mkdir()
-        report = build(source, draft, sample(), out, threshold, fp4)
+        report = build(source, draft, sample(), out, threshold, fp4, characters)
+        self.assertEqual(report["keep_characters"], characters)
+        if characters == "common":
+            after = Tokenizer.from_file(str(out / "target/tokenizer.json"))
+            self.assertEqual(len(after.encode("中").ids), 1)
         write_json(
             out / "exuo.json",
             dict(report, trace_sha256=sha256(trace.read_bytes()).hexdigest()),

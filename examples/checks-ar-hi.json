@@ -1,0 +1,8 @@
+[
+  ["arabic", "Translate the Arabic word تفاحة to English. Output one lowercase English word.", "apple"],
+  ["arabic", "Translate 'water' to Arabic. Output only the Arabic word without vowel marks.", "ماء"],
+  ["arabic", "Copy only the contents of the brackets: [صباح الخير]", "صباح الخير"],
+  ["hindi", "Translate the Hindi word सेब to English. Output one lowercase English word.", "apple"],
+  ["hindi", "Translate 'water' to everyday Hindi. Output only the word in Devanagari.", "पानी"],
+  ["hindi", "Copy only the contents of the brackets: [सुप्रभात]", "सुप्रभात"]
+]

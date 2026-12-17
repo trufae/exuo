@@ -19,6 +19,11 @@ SCRIPTS = {
     "latin": ("LATIN ",),
     "cyrillic": ("CYRILLIC ",),
     "greek": ("GREEK ",),
+    "arabic": ("ARABIC ",),
+    "devanagari": ("DEVANAGARI ",),
+    "hindi": ("DEVANAGARI ",),
+    "hangul": ("HANGUL ",),
+    "thai": ("THAI ",),
     "japanese": (
         "CJK UNIFIED IDEOGRAPH-",
         "CJK COMPATIBILITY IDEOGRAPH-",
@@ -76,6 +81,10 @@ def matches(tokenizer, token_id, script, selected):
     if not script:
         return True
     text = tokenizer.decode([token_id], skip_special_tokens=True)
+    if script in ("arabic", "devanagari", "hindi", "hangul", "thai"):
+        # Vowel signs can be separate tokens. Script names also prefix
+        # punctuation such as the Arabic comma and Devanagari danda.
+        text = (c for c in text if unicodedata.category(c)[0] in "LM")
     return any(unicodedata.name(c, "").startswith(SCRIPTS[script]) for c in text)
 
 
@@ -100,7 +109,7 @@ def profile(tokenizer, documents, fetch, text, script=None, selected=None):
         counts += histogram(routes, layers, experts, k)
         positions += len(routes)
         base = np.asarray(ids, dtype=np.int64)[mask, None] * experts
-        for items, layer in zip(seen, routes.transpose(1, 0, 2)):
+        for items, layer in zip(seen, routes.transpose(1, 0, 2), strict=True):
             items.update(np.unique(base + layer).tolist())
     if not positions:
         raise ValueError("no positions match this filter")
@@ -129,7 +138,11 @@ def main():
     parser.add_argument("documents", type=Path, nargs="+")
     parser.add_argument("--model", default="qwen4")
     parser.add_argument("--port", type=int, default=8000)
-    parser.add_argument("--script", choices=SCRIPTS)
+    parser.add_argument(
+        "--script",
+        choices=SCRIPTS,
+        help="filter decoded token pieces by script (hindi is an alias for devanagari)",
+    )
     parser.add_argument(
         "--ids", type=Path, help="restrict to this JSON array of original IDs"
     )

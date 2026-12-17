@@ -1,0 +1,82 @@
+[
+  {
+    "group": "arabic",
+    "answer": "conversation",
+    "exact": false,
+    "finish": "stop",
+    "input": 42,
+    "output": 2
+  },
+  {
+    "group": "arabic",
+    "answer": "水",
+    "exact": false,
+    "finish": "stop",
+    "input": 39,
+    "output": 2
+  },
+  {
+    "group": "arabic",
+    "answer": "صباح الخيr",
+    "exact": false,
+    "finish": "stop",
+    "input": 43,
+    "output": 11
+  },
+  {
+    "group": "hindi",
+    "answer": "sab",
+    "exact": false,
+    "finish": "stop",
+    "input": 40,
+    "output": 2
+  },
+  {
+    "group": "hindi",
+    "answer": "पani",
+    "exact": false,
+    "finish": "stop",
+    "input": 41,
+    "output": 3
+  },
+  {
+    "group": "hindi",
+    "answer": "सुप्रभात",
+    "exact": true,
+    "finish": "stop",
+    "input": 41,
+    "output": 9
+  },
+  {
+    "group": "chinese",
+    "answer": "apple",
+    "exact": true,
+    "finish": "stop",
+    "input": 41,
+    "output": 2
+  },
+  {
+    "group": "chinese",
+    "answer": "15",
+    "exact": true,
+    "finish": "stop",
+    "input": 43,
+    "output": 3
+  },
+  {
+    "group": "chinese",
+    "answer": "Thank you",
+    "exact": false,
+    "finish": "stop",
+    "input": 38,
+    "output": 3
+  },
+  {
+    "group": "chinese",
+    "answer": "The text inside the brackets is:\n\n**北京欢迎你**\n\nNote: This appears to be a playful rearrangement of \" welcome to Beijing\" (welcome to Beijing). The original phrase \" welcome to Beijing\" would be \" welcome to Beijing\" in Chinese.",
+    "exact": false,
+    "finish": "stop",
+    "input": 41,
+    "output": 56
+  }
+]

@@ -8,8 +8,9 @@ import numpy as np
 from tokenizers import Tokenizer
 
 import ple_nvfp4 as ple
+from qwen4_chars import character_ids
 from experts import EXPERT, ROUTER
-from qwen4_export import CODEBOOKS, OMIT, survivors
+from qwen4_export import CODEBOOKS, OMIT, check_removed_ids, survivors
 from verify import safetensors
 from weights import read_json
 
@@ -144,8 +145,9 @@ def verify(source, draft, trace, bundle):
     ):
         raise ValueError("unexpected source or trace")
     text = read_json(source / "config.json")["text_config"]
+    calibration = read_json(trace)
     ids, _ = survivors(
-        read_json(trace),
+        calibration,
         text["num_hidden_layers"],
         text["num_experts"],
         text["num_experts_per_tok"],
@@ -157,6 +159,14 @@ def verify(source, draft, trace, bundle):
     after = Tokenizer.from_file(str(target / "tokenizer.json"))
     metadata = read_json(target / "decn.json")
     vocab = metadata["new_to_old"]
+    if "removed_ids_sha256" in calibration:
+        base = before.get_vocab(with_added_tokens=False)
+        check_removed_ids(calibration, set(base.values()).difference(vocab))
+    characters = report.get("keep_characters", "none")
+    if characters != metadata.get("keep_characters", "none") or not set(
+        character_ids(source, characters)
+    ).issubset(vocab[:-1]):
+        raise ValueError("inconsistent character selection")
     compact = read_json(target / "config.json")
     reduced = compact["text_config"]
     selector = read_json(bundle / "draft/config.json")

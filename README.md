@@ -10,7 +10,7 @@ cut Gemma 4 E2B GGUF tensor bytes by **24.10%** (710.52 MiB) and improved
 short-prompt decode speed by **6.4–7.6%**. With Q8 KV cache, it served
 **twice as many concurrent requests** within the original buffer budget.
 
-[CLI guide and Qwen4 commands](CLI.md) · [Quick start](#quick-start) · [Coding benchmarks](doc/coding.md) · [3D expert network](#expert-routing) · [FAQ](doc/faq.md) · [All measurements](#measurements-on-thor)
+[CLI guide and Qwen4 commands](CLI.md) · [Quick start](#quick-start) · [Language coverage](#language-coverage) · [Coding benchmarks](doc/coding.md) · [3D expert network](#expert-routing) · [FAQ](doc/faq.md) · [All measurements](#measurements-on-thor)
 
 ## Memory and context capacity
 
@@ -46,6 +46,23 @@ compact model **13/16**. The most aggressive cutoff saved **49.74%** of
 tensor bytes and scored **10/16**. [Chinese translation also suffered](doc/quality.md)
 even though the model could still copy Chinese text.
 
+## Language coverage
+
+The Latin profile filters tokens by character. It keeps ASCII, Latin
+letters, common punctuation and fallback bytes. **Qwen4 can still
+encode Chinese.** The word `你好` went from one token to six.
+The [Chinese passage](examples/routes/zh.txt) grew from **288 to 1,493
+tokens** (5.18×) and decoded exactly. In [two compact Qwen4 runs](doc/quality.md#chinese-on-qwen4),
+the model copied `北京欢迎你` but missed both translations and a math
+question written in Chinese.
+
+The [paired Qwen4 export](doc/languages.md) removed 105,336 tokenizer
+entries across many scripts. The [expert pruning calibration](doc/languages.md#why-does-expert-pruning-target-only-four-language-samples)
+targets Chinese, Greek, Russian and Japanese. The Latin profile also
+removed Arabic and Devanagari tokens even though neither script was
+targeted for expert pruning. See the [counts by script](doc/languages.md#which-tokens-disappeared)
+and [examples from source code](doc/languages.md#what-changes-in-source-code).
+
 ## Expert routing
 
 [Explore in VR on Meta Quest](vr/README.md) with hand tracking or controllers.
@@ -78,12 +95,16 @@ expert 193 appeared at 232 of 242 sampled Chinese positions and none of
 639 English and Spanish positions. [Routing counts](doc/routing.md)
 describe these inputs. They cannot reveal the training mix.
 
+New graph captures also include [Arabic and Hindi](doc/routing.md#arabic-and-hindi).
+The Latin export used about six times as many tokens for those passages.
+See the [copy and translation checks](doc/quality.md#arabic-and-hindi).
+
 ## Other memory savings
 
 | Experiment | Memory or storage change | Performance and quality |
 |---|---|---|
 | [Qwen4 NVFP4 · remove 1,280 experts](doc/experts.md#physical-pruning-trial) | **5.23% less** model load memory, 39.77 → 37.69 GiB | Decode rose 1.7% in one trial, too small to establish a gain. Exact answers fell from 14/16 to 12/16. |
-| [Qwen4 NVFP4 · trim vocabulary](#qwen4-offline-export) | **2.06% less** model load memory, 39.77 → 38.95 GiB | Thinking off stayed at 10/16 on the historical suite. Speed remains unverified. |
+| [Qwen4 NVFP4 · trim vocabulary](#qwen4-on-thor) | **2.06% less** model load memory, 39.77 → 38.95 GiB | Thinking off stayed at 10/16 on the historical suite. Speed remains unverified. |
 | [Gemma 4 MLX · text only and compact vocabulary](doc/vocabulary.md#gemma-4-text-only-mlx-export) | **44.30% fewer** tensor bytes, **24.05% less** active memory after loading | Retained logits matched on a test prompt. Tested on Linux CPU. Mac GPU performance remains unmeasured. |
 
 Rebuild the two benchmark charts from the [saved reports](results/) with
@@ -205,6 +226,17 @@ yourself. Validation here covers text inference. Multimodal inputs and
 separate speculative drafts have no general compatibility guarantee.
 
 ## Qwen4 on Thor
+
+For the paired DFlash2 coding server, see the [launcher guide](CLI.md).
+The sibling `../vllmqwen/run-qwen4-good.sh` uses the full target by
+default. It averaged 68.0 seconds for 32 coding completions and 64
+questions. The fastest stripped profile on this mix was
+`--exuo --ple-nvfp4` at 71.4 seconds. For faster short coding completions, try
+`--exuo-fast`. To keep eight active experts with an aligned gate,
+use `--exuo --router aligned`. Plain `--exuo` selects the padded router.
+[Single-character options](doc/languages.md#keeping-more-single-characters)
+can reduce byte fallback for mixed-language files. The standalone
+vocabulary-only measurements below use a different serving path.
 
 For a compact target **and** DFlash2 draft with different numbers of experts
 per layer, see the [combined Qwen4 export](doc/experts.md#export-a-text-only-qwen4-target-and-matching-dflash2-draft).

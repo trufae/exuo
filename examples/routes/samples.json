@@ -5,5 +5,7 @@
   ["Russian", "ru.txt", "cyrillic"],
   ["Greek", "el.txt", "greek"],
   ["Python", "../../bench_gguf.py", null],
-  ["Math", "math.txt", null]
+  ["Math", "math.txt", null],
+  ["Arabic", "ar.txt", "arabic"],
+  ["Hindi", "hi.txt", "devanagari"]
 ]

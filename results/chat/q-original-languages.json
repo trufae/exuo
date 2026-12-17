@@ -1,0 +1,82 @@
+[
+  {
+    "group": "arabic",
+    "answer": "apple",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 2
+  },
+  {
+    "group": "arabic",
+    "answer": "ماء",
+    "exact": true,
+    "finish": "stop",
+    "input": 39,
+    "output": 2
+  },
+  {
+    "group": "arabic",
+    "answer": "صباح الخير",
+    "exact": true,
+    "finish": "stop",
+    "input": 36,
+    "output": 4
+  },
+  {
+    "group": "hindi",
+    "answer": "apple",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 2
+  },
+  {
+    "group": "hindi",
+    "answer": "पानी",
+    "exact": true,
+    "finish": "stop",
+    "input": 41,
+    "output": 3
+  },
+  {
+    "group": "hindi",
+    "answer": "सुप्रभात",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 6
+  },
+  {
+    "group": "chinese",
+    "answer": "apple",
+    "exact": true,
+    "finish": "stop",
+    "input": 39,
+    "output": 2
+  },
+  {
+    "group": "chinese",
+    "answer": "7 + 8 = 15",
+    "exact": false,
+    "finish": "stop",
+    "input": 36,
+    "output": 9
+  },
+  {
+    "group": "chinese",
+    "answer": "谢谢",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 2
+  },
+  {
+    "group": "chinese",
+    "answer": "北京欢迎你",
+    "exact": true,
+    "finish": "stop",
+    "input": 38,
+    "output": 3
+  }
+]

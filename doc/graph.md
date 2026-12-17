@@ -142,5 +142,9 @@ layer, with a consistent top-k and a route for every layer and position.
 Supply `--samples` to replace the [manifest](../examples/routes/samples.json).
 Each row provides a display name, path relative to the manifest and a
 script filter or null. Use small documents that fit the server context.
+The default now adds [Arabic and Hindi](routing.md#arabic-and-hindi) to
+the seven samples in the published graphs. Only a fresh capture measures
+their routes. Using `--from-graph` preserves the input's sample list.
+
 The generated HTML embeds token IDs, decoded pieces and routes. Treat
 it like the original prompt text when deciding where to share it.

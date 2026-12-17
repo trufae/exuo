@@ -1,0 +1,50 @@
+[
+  {
+    "group": "arabic",
+    "answer": "The Arabic word \"تفاحة\" appears to be written in a non-standard or reversed character order. Based on the characters, it likely represents the Arabic word **\"school\"** (school).\n\nThe English translation is: **school**",
+    "exact": false,
+    "finish": "stop",
+    "input": 47,
+    "output": 55
+  },
+  {
+    "group": "arabic",
+    "answer": "water =",
+    "exact": false,
+    "finish": "stop",
+    "input": 39,
+    "output": 3
+  },
+  {
+    "group": "arabic",
+    "answer": "صباح الخير",
+    "exact": true,
+    "finish": "stop",
+    "input": 52,
+    "output": 20
+  },
+  {
+    "group": "hindi",
+    "answer": "The text \"सेब\" consists of characters from the Meitei Mayek (Manipuri) script, not Devanagari (Hindi). However, based on the transliteration, the word likely corresponds to **\"rain\"** (or possibly \"water\"). \n\nGiven the instruction",
+    "exact": false,
+    "finish": "length",
+    "input": 46,
+    "output": 64
+  },
+  {
+    "group": "hindi",
+    "answer": "pani",
+    "exact": false,
+    "finish": "stop",
+    "input": 41,
+    "output": 3
+  },
+  {
+    "group": "hindi",
+    "answer": "सुप्रभात",
+    "exact": true,
+    "finish": "stop",
+    "input": 57,
+    "output": 25
+  }
+]

@@ -15,6 +15,10 @@ requests. Neither operation trains a coding specialist or extends the
 model's supported positions. Fine-tuning or subtracting a direction
 from dense weights would leave their storage shapes unchanged.
 
+If your repository contains multilingual comments, identifiers or paths,
+check [how compact Qwen4 tokenizes source code](languages.md#what-changes-in-source-code).
+The Gemma capacity results below depend on the prompt lengths in these tests.
+
 ## Concurrent coding checks
 
 I used llama.cpp `70b54e1` with CUDA, flash attention, separate slot caches,

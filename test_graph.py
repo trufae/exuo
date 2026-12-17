@@ -24,6 +24,29 @@ def payload(path):
 
 
 class Graph(unittest.TestCase):
+    def test_arabic_and_hindi_samples(self):
+        root = ROOT / "examples/routes"
+        manifest = json.loads((root / "samples.json").read_text(encoding="utf-8"))
+        docs = {name: (path, script) for name, path, script in manifest}
+        for name, expected in (("Arabic", "arabic"), ("Hindi", "devanagari")):
+            with self.subTest(sample=name):
+                path, script = docs[name]
+                self.assertEqual(script, expected)
+                doc = (root / path).read_text(encoding="utf-8")
+                self.assertEqual(len(doc.strip().split("\n\n")), 6)
+                vocab = {s: i for i, s in enumerate(sorted(set(doc.split())))}
+                tok = Tokenizer(models.WordLevel(vocab))
+                tok.pre_tokenizer = pre_tokenizers.WhitespaceSplit()
+                sample = encode_sample(
+                    name,
+                    doc,
+                    script,
+                    tok,
+                    lambda ids: np.zeros((len(ids), 1, 1), dtype=np.uint8),
+                    (1, 1, 1),
+                )
+                self.assertEqual(sample["tokens"], [vocab[s] for s in doc.split()])
+
     def test_positions_and_standalone_page(self):
         tok = Tokenizer(models.WordLevel({"中": 0, "test": 1}))
         tok.pre_tokenizer = pre_tokenizers.Whitespace()
@@ -98,8 +121,8 @@ class Graph(unittest.TestCase):
         expected = Counter(
             pair for row in rows for pair in combinations(sorted(row), 2)
         )
-        for mode, edges in zip(("all", "same", "near", "strong"), results):
-            actual = {(a, b): c for a, b, c in zip(*[iter(edges)] * 3)}
+        for mode, edges in zip(("all", "same", "near", "strong"), results, strict=True):
+            actual = {(a, b): c for a, b, c in zip(*[iter(edges)] * 3, strict=True)}
             if mode == "strong":
                 # Experts 5 and 6 have the same two hits. Constant columns
                 # have undefined correlations and must drop out.

@@ -1,0 +1,6 @@
+[
+  ["Arabic", "ar.txt", "arabic"],
+  ["Hindi", "hi.txt", "devanagari"],
+  ["Korean", "ko.txt", "hangul"],
+  ["Thai", "th.txt", "thai"]
+]

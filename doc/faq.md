@@ -42,18 +42,21 @@ can lead to different sampled answers after renormalization.
 
 ## 5. Can it read and write Chinese?
 
-A deleted ID is gone. When all bytes survive the model can still produce
-the same string in smaller pieces. Gemma copied Chinese, Russian and
-Greek examples, but failed several translation tests. Chinese exact
-answers dropped from 4/4 to 1/4. Use the original for multilingual work.
+With a complete byte alphabet, the tokenizer can still encode Chinese
+exactly. For instance, [compact Qwen4](languages.md#what-happens-to-chinese-input)
+encodes `你好` as six UTF-8 bytes. In [two runs](quality.md#chinese-on-qwen4)
+it copied `北京欢迎你` but missed both translations and the arithmetic
+question. The original scored 3/4 and the compact pair scored 1/4.
+In the separate [Gemma tests](quality.md), Chinese exact matches fell
+from 4/4 to 1/4. Use the original for multilingual work.
 
 ## 6. What happens to context length?
 
-The model's configured token limit and KV dimensions do not change.
-The example Chinese passage expanded from 332 to 1,509 tokens on Gemma,
-so it used about 4.5 times as much context. English and Spanish kept the
-same token counts in the matched samples. A longer sequence can increase
-latency and cache use.
+Trimming vocabulary leaves the configured token limit and KV dimensions
+unchanged. The Chinese passage expanded from 332 to 1,509 tokens on
+Gemma (4.5×) and from 288 to 1,493 on [Qwen4](languages.md#how-much-context-does-that-cost)
+(5.18×). English and Spanish kept the same token counts in the matched
+samples. A longer sequence can increase latency and cache use.
 
 Smaller weight tables can leave space for more simultaneous requests.
 In [the coding tests](coding.md), the compact Gemma GGUF and Q8 cache
@@ -68,6 +71,10 @@ symbol-heavy copy. The suite includes minified JSON and an identifier.
 Real tool calls still require testing with the application's schemas,
 argument escaping, templates and stop conditions.
 
+[Non-Latin text in source files](languages.md#what-changes-in-source-code)
+also consumes tokens. On Qwen4 the path `docs/指南.md` grew from four
+tokens to nine. Check that the generated tool call uses the exact path.
+
 ## 8. Can I keep just the alphabets and identifiers I need?
 
 Use `--profile ascii --keep-chars examples/es-code.txt` as a starting
@@ -77,6 +84,10 @@ separate all languages sharing a script. Check original IDs and token
 counts with `verify.py --text` for fast tokenizer directories.
 Use `--keep-text` to retain tokens observed in representative source
 files and `--base-limit` to experiment with a smaller coding vocabulary.
+
+The [paired Qwen4 exporter](languages.md#which-tokens-disappeared) fixes
+the vocabulary profile to Latin. Changing its expert cutoff cannot restore
+removed token IDs.
 
 ## 9. Which models benefit most?
 
