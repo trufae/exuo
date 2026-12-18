@@ -1,6 +1,6 @@
-# decn — shrink a language model's vocabulary
+# exuo — shrink a language model's vocabulary
 
-`decn` makes a separate checkpoint for workloads dominated by Latin-script text
+`exuo` makes a separate checkpoint for workloads dominated by Latin-script text
 and code. It removes selected tokens **and their input and output rows**, including
 per-token auxiliary embeddings and quantization data. The default keeps every
 ASCII merge, so rare identifiers like `JET` survive.
@@ -117,14 +117,14 @@ Run from the repository root with Python 3.10+ and local model files. Conversion
 runs on CPU. Keep the original and allow enough disk space for a second checkpoint.
 
 ```sh
-python3 -m venv /tmp/decn-env
-. /tmp/decn-env/bin/activate
+python3 -m venv /tmp/exuo-env
+. /tmp/exuo-env/bin/activate
 python -m pip install -r requirements.txt
 
 # With no output path, estimate savings and list affected tensors.
 python shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf
 
-# A GGUF input produces a new directory containing model.gguf and decn.json.
+# A GGUF input produces a new directory containing model.gguf and exuo.json.
 python shrink.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small
 python verify.py /models/gemma-4-E2B-it-Q4_K_M.gguf /models/gemma-small --full
 
@@ -179,7 +179,7 @@ tool arguments and exact formatting your application needs.
    IDs starting at zero. Update the vocabulary, added tokens, padding,
    post-processing, common model and generation token IDs, GGUF scores and
    types, and vocabulary sizes. Drop unused padding at the end of the weight
-   tables. `decn.json` contains both maps. `new_to_old[j]` names the source row
+   tables. `exuo.json` contains both maps. `new_to_old[j]` names the source row
    of compact row `j`. An `old_to_new` value of `-1` means the row was removed.
 4. **Copy complete rows.** Apply that map to each recognized input table,
    output projection, output bias, per-layer token table and row-wise scales
@@ -248,7 +248,7 @@ The earlier Thor experiments used two runtime optimizations before this offline 
 | --- | ---: | --- |
 | `fe0a0fa` | 98,304 | DFlash2 proposed from 60.4% fewer rows. The target still had every token. |
 | `a288c6c` | 140,360 | Eligible batches shared a compact FP8 screen. The tokenizer, BF16 weights and original IDs stayed intact. |
-| `decn --profile thor` | 140,366 | Both 2,048-wide BF16 tables shrink on disk. All requests use compact IDs. |
+| `exuo --profile thor` | 140,366 | Both 2,048-wide BF16 tables shrink on disk. All requests use compact IDs. |
 
 **The 60% figure includes 42,056 omitted ASCII merges.** Restricting the
 target to 98,304 rows broke all four SKU tool checks because `JET` (ID 184368)
